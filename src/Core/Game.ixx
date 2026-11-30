@@ -7,12 +7,14 @@ import Platform;
 import Player;
 import Item;
 import LevelGenerator;
+import EnemyManager;
 import BonusLevel;
 
 /// Coordinates gameplay, platform collisions, and the upward-following camera.
 export class Game : public ItemPickupHandler
 {
     LevelGenerator levelGenerator;
+    EnemyManager enemyManager;
     BonusLevel bonusLevel;
     Player player;
     /// Player's top edge when the current scoring run segment began.
@@ -49,6 +51,7 @@ export class Game : public ItemPickupHandler
     bool TouchesDoor(Rectangle playerBounds) const;
     void EnterBonusLevel();
     void ExitBonusLevel();
+    void HandleEnemyCollisions(Rectangle playerBounds);
 
 public:
     /**

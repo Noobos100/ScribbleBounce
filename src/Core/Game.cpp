@@ -12,6 +12,7 @@ import Heart;
 Game::Game(const float windowWidth, const float windowHeight)
 :
       levelGenerator(windowWidth, windowHeight),
+      enemyManager(windowWidth, windowHeight),
       bonusLevel(windowWidth),
       player(windowWidth, 540.f),
       runStartPlayerY(player.GetBounds().position.y),
@@ -29,6 +30,7 @@ void Game::ResetGame()
     constexpr float startPlatformTop = 540.f;
 
     levelGenerator.Reset();
+    enemyManager.Reset();
     player = Player(windowWidth, startPlatformTop);
     runStartPlayerY = player.GetBounds().position.y;
     scoreAtRunStart = 0.f;
@@ -103,10 +105,35 @@ void Game::ExitBonusLevel()
 {
     bonusLevelActive = false;
     if (savedNormalPlayer)
-        player = std::move(*savedNormalPlayer);
+        player = *savedNormalPlayer;
     savedNormalPlayer.reset();
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = true;
+}
+
+void Game::HandleEnemyCollisions(const Rectangle playerBounds)
+{
+    const float playerCenterX = playerBounds.position.x + playerBounds.size.x / 2.f;
+    for (auto& enemy : enemyManager.GetEnemies())
+    {
+        const auto enemyBounds = enemy->GetBounds();
+        const float enemyRight = enemyBounds.position.x + enemyBounds.size.x;
+        const float enemyBottom = enemyBounds.position.y + enemyBounds.size.y;
+        const float playerRight = playerBounds.position.x + playerBounds.size.x;
+        const float playerBottom = playerBounds.position.y + playerBounds.size.y;
+        const bool intersects =
+            enemyBounds.position.x < playerRight &&
+            enemyRight > playerBounds.position.x &&
+            enemyBounds.position.y < playerBottom &&
+            enemyBottom > playerBounds.position.y;
+
+        if (intersects && !enemy->HasHitPlayer())
+        {
+            const float enemyCenterX = enemyBounds.position.x + enemyBounds.size.x / 2.f;
+            player.ApplyHorizontalKnockback(playerCenterX < enemyCenterX ? -1.f : 1.f);
+            enemy->MarkHitPlayer();
+        }
+    }
 }
 
 /**
@@ -176,8 +203,16 @@ void Game::Update(const float deltaTime)
         return;
     }
 
+    const auto playerBounds = player.GetBounds();
+    const Vector2 birdTargetPosition{
+        playerBounds.position.x + playerBounds.size.x / 2.f,
+        playerBounds.position.y - 80.f
+    };
+    enemyManager.Update(deltaTime, maximumHeight, cameraOffset, birdTargetPosition);
     levelGenerator.Generate(cameraOffset, maximumHeight);
+    HandleEnemyCollisions(playerBounds);
     levelGenerator.RemoveBelowCamera(cameraOffset);
+    enemyManager.RemoveBelowCamera(cameraOffset);
 }
 
 /**
@@ -262,6 +297,7 @@ void Game::Draw(Renderer& renderer) const
     {
         for (const auto& platform : levelGenerator.GetPlatforms())
             platform.Draw(renderer);
+        enemyManager.Draw(renderer);
     }
     player.Draw(renderer);
 

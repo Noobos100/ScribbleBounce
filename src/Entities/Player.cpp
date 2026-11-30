@@ -12,6 +12,8 @@ namespace
     constexpr float gravity = 1800.f;
     // Vitesse verticale initiale vers le haut lors d'un rebond, en unités par seconde.
     constexpr float jumpSpeed = 900.f;
+    constexpr float horizontalKnockbackSpeed = 700.f;
+    constexpr float horizontalKnockbackDamping = 3.5f;
 }
 
 /**
@@ -46,14 +48,23 @@ void Player::update(const float deltaTime)
         movement += speed;
 
     verticalVelocity += gravity * deltaTime;
-    position.x += movement * deltaTime;
+    position.x += (movement + horizontalKnockbackVelocity) * deltaTime;
     position.y += verticalVelocity * deltaTime;
+    horizontalKnockbackVelocity *= std::exp(-horizontalKnockbackDamping * deltaTime);
 
     if (position.x < minimumX)
+    {
         position.x = minimumX;
+        if (horizontalKnockbackVelocity < 0.f)
+            horizontalKnockbackVelocity = 0.f;
+    }
 
     if (position.x + size.x > maximumX)
+    {
         position.x = maximumX - size.x;
+        if (horizontalKnockbackVelocity > 0.f)
+            horizontalKnockbackVelocity = 0.f;
+    }
 }
 
 /**
@@ -105,4 +116,11 @@ void Player::RespawnOnPlatform(const float platformCenterX, const float platform
         platformTop - size.y
     };
     verticalVelocity = -jumpSpeed;
+    horizontalKnockbackVelocity = 0.f;
+}
+
+void Player::ApplyHorizontalKnockback(const float direction)
+{
+    horizontalKnockbackVelocity =
+        direction < 0.f ? -horizontalKnockbackSpeed : horizontalKnockbackSpeed;
 }

@@ -11,6 +11,7 @@ export class Player
     float minimumX;
     float maximumX;
     float verticalVelocity;
+    float horizontalKnockbackVelocity{};
 
     public:
         Player(float windowWidth, float startPlatformTop);
@@ -23,4 +24,6 @@ export class Player
         bool IsFalling() const;
         void LandOn(float platformTop);
         void RespawnOnPlatform(float platformCenterX, float platformTop);
+        /// Applies a horizontal impulse away from a colliding enemy.
+        void ApplyHorizontalKnockback(float direction);
 };
