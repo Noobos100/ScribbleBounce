@@ -12,8 +12,10 @@ void BonusLevel::Start()
 {
     constexpr float platformWidth = 64.f;
     constexpr float platformHeight = 16.f;
-    constexpr float minimumPlatformSpacing = 150.f;
-    constexpr float maximumPlatformSpacing = 200.f;
+    constexpr float minimumPlatformSpacing = 160.f;
+    constexpr float maximumPlatformSpacing = 250.f;
+    constexpr float minimumPlatformTop = 300.f;
+    constexpr float maximumPlatformTop = 540.f;
 
     platforms.clear();
     platforms.emplace_back(38.f, 540.f, platformWidth, platformHeight);
@@ -22,30 +24,29 @@ void BonusLevel::Start()
         minimumPlatformSpacing,
         maximumPlatformSpacing
     );
-    std::uniform_real_distribution heightChangeDistribution(-80.f, 100.f);
+    std::uniform_real_distribution heightChangeDistribution(-140.f, 160.f);
     std::uniform_int_distribution directionDistribution(0, 1);
     float platformX = platforms.front().GetBounds().position.x;
     float platformTop = platforms.front().GetBounds().position.y;
     const int movingPlatformCount = platformCountDistribution(randomEngine);
     for (int index = 0; index < movingPlatformCount; ++index)
     {
-        constexpr float maximumPlatformTop = 520.f;
-        constexpr float minimumPlatformTop = 340.f;
         constexpr float platformMovementRange = 18.f;
         constexpr float platformMovementSpeed = 50.f;
         platformX += spacingDistribution(randomEngine);
         platformTop = std::clamp(
             platformTop + heightChangeDistribution(randomEngine),
             minimumPlatformTop,
-            maximumPlatformTop);
-        platforms.emplace_back(platformX, platformTop, platformWidth, platformHeight, true);
+            maximumPlatformTop
+        );
+        platforms.emplace_back(platformX, platformTop, platformWidth, platformHeight);
 
-        const float minimumX = std::max(0.f, platformX - platformMovementRange);
-        const float maximumX = platformX + platformMovementRange;
+        const float minimumY = std::max(300.f, platformTop - platformMovementRange);
+        const float maximumY = std::min(700.f, platformTop + platformMovementRange);
         const float direction = directionDistribution(randomEngine) == 0 ? -1.f : 1.f;
-        platforms.back().StartHorizontalMovement(
-            minimumX,
-            maximumX,
+        platforms.back().StartVerticalMovement(
+            minimumY,
+            maximumY,
             direction * platformMovementSpeed);
     }
 }

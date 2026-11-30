@@ -37,3 +37,8 @@ void Door::MoveHorizontally(const float distance)
 {
     center.x += distance;
 }
+
+void Door::MoveVertically(const float distance)
+{
+    center.y += distance;
+}

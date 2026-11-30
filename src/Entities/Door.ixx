@@ -19,4 +19,7 @@ public:
 
     /// Keeps the doorway aligned when its platform moves horizontally.
     void MoveHorizontally(float distance);
+
+    /// Keeps the doorway aligned when its platform moves vertically.
+    void MoveVertically(float distance);
 };

@@ -5,17 +5,32 @@ import std;
 import Renderer;
 import Door;
 
+export class PlatformMovement
+{
+public:
+    virtual ~PlatformMovement() = default;
+
+    virtual std::unique_ptr<PlatformMovement> Clone() const = 0;
+    virtual void Update(Rectangle& bounds, std::optional<Door>& door, float deltaTime) = 0;
+    virtual bool IsMoving() const = 0;
+    virtual bool IsHorizontal() const = 0;
+    virtual void StartHorizontalMovement(float minimumX, float maximumX, float speed);
+    virtual void StartVerticalMovement(float minimumY, float maximumY, float speed);
+};
+
 export class Platform
 {
     Rectangle bounds;
-    bool horizontalMovementEligible;
+    std::unique_ptr<PlatformMovement> movement;
     std::optional<Door> door;
-    float horizontalVelocity{};
-    float minimumX{};
-    float maximumX{};
 
 public:
-    Platform(float x, float y, float width, float height, bool horizontalMovementEligible = false);
+    Platform(float x, float y, float width, float height);
+    Platform(float x, float y, float width, float height, bool horizontalMovementEligible);
+    Platform(const Platform& other);
+    Platform& operator=(const Platform& other);
+    Platform(Platform&& other) noexcept = default;
+    Platform& operator=(Platform&& other) noexcept = default;
 
     void Draw(Renderer& renderer) const;
     Rectangle GetBounds() const;
@@ -25,5 +40,6 @@ public:
     void RemoveDoor();
     bool TouchesDoor(Rectangle rectangle) const;
     void StartHorizontalMovement(float minimumX, float maximumX, float speed);
+    void StartVerticalMovement(float minimumY, float maximumY, float speed);
     void Update(float deltaTime);
 };
