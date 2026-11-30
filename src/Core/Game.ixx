@@ -5,11 +5,12 @@ import std;
 import Renderer;
 import Platform;
 import Player;
+import Item;
 import LevelGenerator;
 import BonusLevel;
 
 /// Coordinates gameplay, platform collisions, and the upward-following camera.
-export class Game
+export class Game : public ItemPickupHandler
 {
     LevelGenerator levelGenerator;
     BonusLevel bonusLevel;
@@ -75,7 +76,7 @@ public:
     void Continue();
 
     /// Adds one available continue.
-    void GrantRetry();
+    void GrantRetry() override;
 
     /// Returns the background color for the currently active level.
     Color GetBackgroundColor() const;

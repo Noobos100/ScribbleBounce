@@ -2,6 +2,8 @@ module;
 
 module Game;
 
+import Heart;
+
 /**
  * @copydoc Game::Game(float, float)
  * @details The width is forwarded to the player, while the height is retained for camera
@@ -85,7 +87,7 @@ bool Game::TouchesDoor(const Rectangle playerBounds) const
 void Game::EnterBonusLevel()
 {
     savedNormalPlayer = player;
-    bonusLevel.Start();
+    bonusLevel.Start(std::make_unique<Heart>(Vector2{}));
     bonusLevelActive = true;
     bonusAnnouncementElapsed = 0.f;
     player.SetHorizontalMovementBounds(0.f, bonusLevel.GetWorldWidth());
@@ -126,6 +128,8 @@ void Game::Update(const float deltaTime)
         bonusAnnouncementElapsed += deltaTime;
         LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms());
         bonusLevel.Update(deltaTime);
+        if (const auto item = bonusLevel.TryCollectItem(player.GetBounds()))
+            item->OnPickedUp(*this);
 
         if (player.GetBounds().position.y > windowHeight)
         {
@@ -252,11 +256,13 @@ void Game::Draw(Renderer& renderer) const
         bonusLevelActive ? 0.f : cameraOffset,
         horizontalCameraOffset);
 
-    const auto& platforms = bonusLevelActive
-        ? bonusLevel.GetPlatforms()
-        : levelGenerator.GetPlatforms();
-    for (const auto& platform : platforms)
-        platform.Draw(renderer);
+    if (bonusLevelActive)
+        bonusLevel.Draw(renderer);
+    else
+    {
+        for (const auto& platform : levelGenerator.GetPlatforms())
+            platform.Draw(renderer);
+    }
     player.Draw(renderer);
 
     renderer.SetWorldCameraOffset(0.f, 0.f);

@@ -8,7 +8,7 @@ BonusLevel::BonusLevel(const float windowWidth)
 {
 }
 
-void BonusLevel::Start()
+void BonusLevel::Start(std::unique_ptr<Item> endItem)
 {
     constexpr float platformWidth = 64.f;
     constexpr float platformHeight = 16.f;
@@ -18,6 +18,7 @@ void BonusLevel::Start()
     constexpr float maximumPlatformTop = 540.f;
 
     platforms.clear();
+    this->endItem = std::move(endItem);
     platforms.emplace_back(38.f, 540.f, platformWidth, platformHeight);
     std::uniform_int_distribution platformCountDistribution(10, 15 );
     std::uniform_real_distribution spacingDistribution(
@@ -49,12 +50,58 @@ void BonusLevel::Start()
             maximumY,
             direction * platformMovementSpeed);
     }
+
+    if (this->endItem)
+    {
+        const auto lastPlatformBounds = platforms.back().GetBounds();
+        const auto itemSize = this->endItem->GetBounds().size;
+        this->endItem->SetPosition({
+            lastPlatformBounds.position.x + (lastPlatformBounds.size.x - itemSize.x) / 2.f,
+            lastPlatformBounds.position.y - itemSize.y
+        });
+    }
 }
 
 void BonusLevel::Update(const float deltaTime)
 {
     for (auto& platform : platforms)
         platform.Update(deltaTime);
+
+    if (endItem && !platforms.empty())
+    {
+        const auto platformBounds = platforms.back().GetBounds();
+        const auto itemSize = endItem->GetBounds().size;
+        endItem->SetPosition({
+            platformBounds.position.x + (platformBounds.size.x - itemSize.x) / 2.f,
+            platformBounds.position.y - itemSize.y
+        });
+    }
+}
+
+void BonusLevel::Draw(Renderer& renderer) const
+{
+    for (const auto& platform : platforms)
+        platform.Draw(renderer);
+
+    if (endItem)
+        endItem->Draw(renderer);
+}
+
+std::unique_ptr<Item> BonusLevel::TryCollectItem(const Rectangle playerBounds)
+{
+    if (!endItem)
+        return {};
+
+    const auto itemBounds = endItem->GetBounds();
+    const bool overlaps =
+        playerBounds.position.x < itemBounds.position.x + itemBounds.size.x &&
+        playerBounds.position.x + playerBounds.size.x > itemBounds.position.x &&
+        playerBounds.position.y < itemBounds.position.y + itemBounds.size.y &&
+        playerBounds.position.y + playerBounds.size.y > itemBounds.position.y;
+    if (!overlaps)
+        return {};
+
+    return std::exchange(endItem, {});
 }
 
 float BonusLevel::GetWorldWidth() const
