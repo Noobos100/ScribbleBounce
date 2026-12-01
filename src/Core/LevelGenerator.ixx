@@ -3,6 +3,7 @@ export module LevelGenerator;
 import std;
 import Platform;
 import Renderer;
+import Item;
 
 /// Generates and maintains the platforms that make up one game level.
 export class LevelGenerator
@@ -14,9 +15,13 @@ export class LevelGenerator
     float generationAnchorY;
     std::mt19937 randomEngine;
     std::vector<Platform> platforms;
+    std::vector<std::pair<std::size_t, std::unique_ptr<Item>>> items;
     bool movingPlatformsEnabled{};
+    std::size_t platformsUntilNextItem{};
 
     void StartMovingPlatform(Platform& platform);
+    void ScheduleNextItem();
+    void TrySpawnItemOnPlatform(std::size_t platformIndex);
 
 public:
     LevelGenerator(float windowWidth, float windowHeight);
@@ -35,6 +40,12 @@ public:
 
     /// Advances any moving platforms by the elapsed time.
     void Update(float deltaTime);
+
+    /// Draws items placed on generated platforms.
+    void DrawItems(Renderer& renderer) const;
+
+    /// Returns and removes an item if it overlaps the player.
+    std::unique_ptr<Item> TryCollectItem(Rectangle playerBounds);
 
     /// Removes platforms below the bottom edge of the visible world.
     void RemoveBelowCamera(float cameraOffset);

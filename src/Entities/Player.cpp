@@ -44,6 +44,8 @@ void Player::update(const float deltaTime)
     temporaryInvincibilityRemaining =
         std::max(0.f, temporaryInvincibilityRemaining - deltaTime);
     jumpBoostRemaining = std::max(0.f, jumpBoostRemaining - deltaTime);
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+        anvilRemaining = std::max(0.f, anvilRemaining - deltaTime);
 
     float movement = 0.f;
 
@@ -134,6 +136,16 @@ float Player::GetJumpBoostDuration() const
     return jumpBoostDuration;
 }
 
+float Player::GetAnvilRemaining() const
+{
+    return anvilRemaining;
+}
+
+float Player::GetAnvilDuration() const
+{
+    return anvilDuration;
+}
+
 /**
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
@@ -141,6 +153,13 @@ float Player::GetJumpBoostDuration() const
 void Player::LandOn(const float platformTop)
 {
     position.y = platformTop - size.y;
+    if (anvilRemaining > 0.f &&
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+    {
+        verticalVelocity = 0.f;
+        return;
+    }
+
     verticalVelocity = -(jumpBoostRemaining > 0.f ? jumpBoostSpeed : jumpSpeed);
 }
 
@@ -180,6 +199,20 @@ void Player::SetJumpBoostTimer(
 {
     jumpBoostDuration = durationSeconds;
     jumpBoostRemaining = std::clamp(remainingTime, 0.f, durationSeconds);
+}
+
+void Player::StartAnvil(const float durationSeconds)
+{
+    anvilDuration = durationSeconds;
+    anvilRemaining = durationSeconds;
+}
+
+void Player::SetAnvilTimer(
+    const float remainingTime,
+    const float durationSeconds)
+{
+    anvilDuration = durationSeconds;
+    anvilRemaining = std::clamp(remainingTime, 0.f, durationSeconds);
 }
 
 void Player::ApplyHorizontalKnockback(const float direction)

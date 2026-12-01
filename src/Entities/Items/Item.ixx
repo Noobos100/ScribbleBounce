@@ -7,13 +7,15 @@ import Renderer;
 export enum class ItemType
 {
     Heart,
-    PurpleShoes
+    PurpleShoes,
+    Anvil
 };
 
 export enum class ItemEffect
 {
     GrantRetry,
-    JumpBoost
+    JumpBoost,
+    SuppressJump
 };
 
 export struct ItemDefinition

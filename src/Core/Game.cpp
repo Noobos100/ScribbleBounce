@@ -39,6 +39,7 @@ void Game::ResetGame()
     savedNormalPlayer.reset();
     bonusLevelActive = false;
     jumpBoostCollectedInBonusLevel = false;
+    anvilCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
     mustLeaveDoor = false;
     isGameOver = false;
@@ -101,6 +102,7 @@ void Game::EnterBonusLevel()
     bonusLevel.Start(std::make_unique<Item>(endItemDefinition.type, Vector2{}));
     bonusLevelActive = true;
     jumpBoostCollectedInBonusLevel = false;
+    anvilCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
     player.SetHorizontalMovementBounds(0.f, bonusLevel.GetWorldWidth());
     const auto startPlatform = bonusLevel.GetPlatforms().front().GetBounds();
@@ -122,10 +124,17 @@ void Game::ExitBonusLevel()
                 player.GetJumpBoostRemaining(),
                 player.GetJumpBoostDuration());
         }
+        if (anvilCollectedInBonusLevel)
+        {
+            savedNormalPlayer->SetAnvilTimer(
+                player.GetAnvilRemaining(),
+                player.GetAnvilDuration());
+        }
         player = *savedNormalPlayer;
     }
     savedNormalPlayer.reset();
     jumpBoostCollectedInBonusLevel = false;
+    anvilCollectedInBonusLevel = false;
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = true;
 }
@@ -224,6 +233,8 @@ void Game::Update(const float deltaTime)
         levelGenerator.EnableMovingPlatforms();
     }
     levelGenerator.Update(deltaTime);
+    if (const auto item = levelGenerator.TryCollectItem(player.GetBounds()))
+        item->OnPickedUp(*this);
 
     // si le joueur tombe en dehors de la caméra, c'est perdu
     if (player.GetBounds().position.y > windowHeight - cameraOffset)
@@ -331,6 +342,13 @@ void Game::ApplyItemEffect(
         if (bonusLevelActive)
             jumpBoostCollectedInBonusLevel = true;
         break;
+    case ItemEffect::SuppressJump:
+        if (!durationSeconds)
+            throw std::invalid_argument("Anvil item requires an effect duration.");
+        player.StartAnvil(*durationSeconds);
+        if (bonusLevelActive)
+            anvilCollectedInBonusLevel = true;
+        break;
     }
 }
 
@@ -356,6 +374,7 @@ void Game::Draw(Renderer& renderer) const
     {
         for (const auto& platform : levelGenerator.GetPlatforms())
             platform.Draw(renderer);
+        levelGenerator.DrawItems(renderer);
         enemyManager.Draw(renderer);
     }
     player.Draw(renderer);
@@ -406,6 +425,26 @@ void Game::Draw(Renderer& renderer) const
             {{barX, barY}, {remainingWidth, barHeight}},
             {145, 55, 210});
         renderer.DrawText("Jump Boost", {barX, barY + 14.f}, 16, {75, 30, 100});
+    }
+
+    if (player.GetAnvilRemaining() > 0.f)
+    {
+        constexpr float barX = 16.f;
+        constexpr float barY = 84.f;
+        constexpr float barWidth = 160.f;
+        constexpr float barHeight = 12.f;
+        const float remainingWidth = barWidth *
+            std::clamp(
+                player.GetAnvilRemaining() / player.GetAnvilDuration(),
+                0.f,
+                1.f);
+        renderer.DrawRectangle(
+            {{barX, barY}, {barWidth, barHeight}},
+            {55, 45, 65});
+        renderer.DrawRectangle(
+            {{barX, barY}, {remainingWidth, barHeight}},
+            {90, 100, 110});
+        renderer.DrawText("Hold Space: Anvil", {barX, barY + 14.f}, 16, {60, 65, 75});
     }
 
     if (isGameOver)

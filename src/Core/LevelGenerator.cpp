@@ -20,11 +20,50 @@ void LevelGenerator::Reset()
     const float startPlatformX = windowWidth / 2.f - startPlatformWidth / 2.f;
 
     platforms.clear();
+    items.clear();
     platforms.emplace_back(startPlatformX, startPlatformTop, startPlatformWidth, 16.f);
     generationAnchorX = startPlatformX;
     generationAnchorWidth = startPlatformWidth;
     generationAnchorY = startPlatformTop;
     movingPlatformsEnabled = false;
+    ScheduleNextItem();
+    TrySpawnItemOnPlatform(0);
+}
+
+void LevelGenerator::ScheduleNextItem()
+{
+    // un objet apparaît une fois tous les 30 à 40 plateformes.
+    std::uniform_int_distribution<std::size_t> intervalDistribution(30, 40);
+    platformsUntilNextItem = intervalDistribution(randomEngine);
+}
+
+void LevelGenerator::TrySpawnItemOnPlatform(const std::size_t platformIndex)
+{
+    if (platformsUntilNextItem > 1)
+    {
+        --platformsUntilNextItem;
+        return;
+    }
+
+    const auto itemDefinitions = GetItemDefinitions();
+    std::vector<double> weights;
+    weights.reserve(itemDefinitions.size());
+    for (const auto& definition : itemDefinitions)
+        weights.push_back(definition.rarityCoefficient);
+
+    std::discrete_distribution<std::size_t> itemDistribution(
+        weights.begin(),
+        weights.end());
+    const auto& definition = itemDefinitions[itemDistribution(randomEngine)];
+    auto item = std::make_unique<Item>(definition.type, Vector2{});
+    const auto platformBounds = platforms[platformIndex].GetBounds();
+    const auto itemSize = item->GetBounds().size;
+    item->SetPosition({
+        platformBounds.position.x + (platformBounds.size.x - itemSize.x) / 2.f,
+        platformBounds.position.y - itemSize.y
+    });
+    items.emplace_back(platformIndex, std::move(item));
+    ScheduleNextItem();
 }
 
 bool LevelGenerator::RemoveTouchedDoor(const Rectangle playerBounds)
@@ -113,6 +152,7 @@ void LevelGenerator::Generate(const float cameraOffset, const float currentHeigh
         }
 
         platforms.emplace_back(pathPlatformX, platformY, platformWidth, 16.f, true);
+        TrySpawnItemOnPlatform(platforms.size() - 1);
         if (movingPlatformsEnabled && shouldMove(randomEngine))
             StartMovingPlatform(platforms.back());
         std::vector rowPlatformIndices{platforms.size() - 1};
@@ -148,6 +188,7 @@ void LevelGenerator::Generate(const float cameraOffset, const float currentHeigh
             if (extraPlatformX)
             {
                 platforms.emplace_back(*extraPlatformX, platformY, platformWidth, 16.f, true);
+                TrySpawnItemOnPlatform(platforms.size() - 1);
                 if (movingPlatformsEnabled && shouldMove(randomEngine))
                     StartMovingPlatform(platforms.back());
                 rowPlatformXs.push_back(*extraPlatformX);
@@ -191,17 +232,71 @@ void LevelGenerator::Update(const float deltaTime)
 {
     for (auto& platform : platforms)
         platform.Update(deltaTime);
+
+    for (auto& [platformIndex, item] : items)
+    {
+        const auto platformBounds = platforms[platformIndex].GetBounds();
+        const auto itemSize = item->GetBounds().size;
+        item->SetPosition({
+            platformBounds.position.x + (platformBounds.size.x - itemSize.x) / 2.f,
+            platformBounds.position.y - itemSize.y
+        });
+    }
+}
+
+void LevelGenerator::DrawItems(Renderer& renderer) const
+{
+    for (const auto& [platformIndex, item] : items)
+        item->Draw(renderer);
+}
+
+std::unique_ptr<Item> LevelGenerator::TryCollectItem(const Rectangle playerBounds)
+{
+    const auto item = std::ranges::find_if(
+        items,
+        [playerBounds](const auto& platformItem)
+        {
+            const auto itemBounds = platformItem.second->GetBounds();
+            return playerBounds.position.x < itemBounds.position.x + itemBounds.size.x &&
+                playerBounds.position.x + playerBounds.size.x > itemBounds.position.x &&
+                playerBounds.position.y < itemBounds.position.y + itemBounds.size.y &&
+                playerBounds.position.y + playerBounds.size.y > itemBounds.position.y;
+        });
+    if (item == items.end())
+        return {};
+
+    auto collectedItem = std::move(item->second);
+    items.erase(item);
+    return collectedItem;
 }
 
 void LevelGenerator::RemoveBelowCamera(const float cameraOffset)
 {
     const float cameraBottom = windowHeight - cameraOffset;
-    std::erase_if(
-        platforms,
-        [cameraBottom](const Platform& platform)
+    constexpr auto removedPlatform = std::numeric_limits<std::size_t>::max();
+    std::vector<std::size_t> retainedPlatformIndices(platforms.size(), removedPlatform);
+    std::vector<Platform> retainedPlatforms;
+    retainedPlatforms.reserve(platforms.size());
+
+    for (std::size_t index = 0; index < platforms.size(); ++index)
+    {
+        if (platforms[index].GetBounds().position.y <= cameraBottom)
         {
-            return platform.GetBounds().position.y > cameraBottom;
+            retainedPlatformIndices[index] = retainedPlatforms.size();
+            retainedPlatforms.push_back(std::move(platforms[index]));
+        }
+    }
+
+    std::erase_if(
+        items,
+        [&retainedPlatformIndices, removedPlatform](const auto& platformItem)
+        {
+            return retainedPlatformIndices[platformItem.first] == removedPlatform;
         });
+    for (auto& [platformIndex, item] : items)
+        platformIndex = retainedPlatformIndices[platformIndex];
+
+    platforms = std::move(retainedPlatforms);
 }
 
 const std::vector<Platform>& LevelGenerator::GetPlatforms() const
