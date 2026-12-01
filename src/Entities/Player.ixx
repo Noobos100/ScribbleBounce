@@ -12,6 +12,7 @@ export class Player
     float maximumX;
     float verticalVelocity;
     float horizontalKnockbackVelocity{};
+    float temporaryInvincibilityRemaining{};
     bool isDead{};
 
     public:
@@ -24,9 +25,12 @@ export class Player
         void SetHorizontalMovementBounds(float minimumX, float maximumX);
         bool IsFalling() const;
         bool IsDead() const;
+        bool IsInvincible() const;
         void LandOn(float platformTop);
         void Kill();
         void RespawnOnPlatform(float platformCenterX, float platformTop);
+        /// Grants two seconds of temporary enemy immunity and blinking.
+        void StartTemporaryInvincibility();
         /// Applies a horizontal impulse away from a colliding enemy.
         void ApplyHorizontalKnockback(float direction);
 };

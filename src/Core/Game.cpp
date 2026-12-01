@@ -113,6 +113,9 @@ void Game::ExitBonusLevel()
 
 void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 {
+    if (player.IsInvincible())
+        return;
+
     const float playerCenterX = playerBounds.position.x + playerBounds.size.x / 2.f;
     for (auto& enemy : enemyManager.GetEnemies())
     {
@@ -282,6 +285,7 @@ void Game::Continue()
         player.RespawnOnPlatform(
             platformBounds.position.x + platformBounds.size.x / 2.f,
             platformBounds.position.y);
+        player.StartTemporaryInvincibility();
         runStartPlayerY = player.GetBounds().position.y;
         scoreAtRunStart = maximumHeight;
         maximumRiseThisRun = 0.f;

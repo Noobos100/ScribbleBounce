@@ -14,6 +14,8 @@ namespace
     constexpr float jumpSpeed = 900.f;
     constexpr float horizontalKnockbackSpeed = 700.f;
     constexpr float horizontalKnockbackDamping = 3.5f;
+    constexpr float temporaryInvincibilityDuration = 2.f;
+    constexpr float invincibilityBlinkInterval = 0.1f;
 }
 
 /**
@@ -38,6 +40,9 @@ Player::Player(const float windowWidth, const float startPlatformTop)
  */
 void Player::update(const float deltaTime)
 {
+    temporaryInvincibilityRemaining =
+        std::max(0.f, temporaryInvincibilityRemaining - deltaTime);
+
     float movement = 0.f;
 
     if (!isDead)
@@ -70,10 +75,16 @@ void Player::update(const float deltaTime)
 }
 
 /**
- * @param window Fenêtre SFML dans laquelle dessiner le joueur.
+ * @param renderer Fenêtre SFML dans laquelle dessiner le joueur.
  */
 void Player::Draw(Renderer& renderer) const
 {
+    if (IsInvincible() &&
+        static_cast<int>(temporaryInvincibilityRemaining / invincibilityBlinkInterval) % 2 != 0)
+    {
+        return;
+    }
+
     renderer.DrawRectangle(GetBounds(), {0, 255, 0});
 }
 
@@ -106,6 +117,11 @@ bool Player::IsDead() const
     return isDead;
 }
 
+bool Player::IsInvincible() const
+{
+    return temporaryInvincibilityRemaining > 0.f;
+}
+
 /**
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
@@ -131,7 +147,13 @@ void Player::RespawnOnPlatform(const float platformCenterX, const float platform
     };
     verticalVelocity = -jumpSpeed;
     horizontalKnockbackVelocity = 0.f;
+    temporaryInvincibilityRemaining = 0.f;
     isDead = false;
+}
+
+void Player::StartTemporaryInvincibility()
+{
+    temporaryInvincibilityRemaining = temporaryInvincibilityDuration;
 }
 
 void Player::ApplyHorizontalKnockback(const float direction)
