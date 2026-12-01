@@ -1,6 +1,7 @@
 module EnemyManager;
 
 import Bird;
+import BadBunny;
 import std;
 
 EnemyManager::EnemyManager(const float windowWidth, const float windowHeight)
@@ -60,7 +61,8 @@ void EnemyManager::Update(
     const float deltaTime,
     const float currentHeight,
     const float cameraOffset,
-    const Vector2 targetPosition)
+    const Vector2 targetPosition,
+    const std::span<const Platform> newPlatforms)
 {
     if (currentHeight >= 2000.f)
     {
@@ -77,8 +79,31 @@ void EnemyManager::Update(
         }
     }
 
+    SpawnBadBunnies(currentHeight, newPlatforms);
+
     for (auto& enemy : enemies)
         enemy->Update(deltaTime);
+}
+
+void EnemyManager::SpawnBadBunnies(
+    const float currentHeight,
+    const std::span<const Platform> newPlatforms)
+{
+    if (currentHeight < 2000.f)
+        return;
+
+    constexpr float badBunnyChance = 0.2f;
+    std::bernoulli_distribution shouldSpawnBadBunny(badBunnyChance);
+
+    for (const auto& platform : newPlatforms)
+    {
+        const auto platformBounds = platform.GetBounds();
+        if (platform.IsMoving())
+            continue;
+
+        if (shouldSpawnBadBunny(randomEngine))
+            enemies.push_back(std::make_unique<BadBunny>(platformBounds));
+    }
 }
 
 void EnemyManager::RemoveBelowCamera(const float cameraOffset)
@@ -95,6 +120,27 @@ void EnemyManager::RemoveBelowCamera(const float cameraOffset)
 std::vector<std::unique_ptr<Enemy>>& EnemyManager::GetEnemies()
 {
     return enemies;
+}
+
+bool EnemyManager::HasBadBunnyOnPlatform(const Rectangle platformBounds) const
+{
+    constexpr float verticalTolerance = 0.1f;
+    const float platformRight = platformBounds.position.x + platformBounds.size.x;
+
+    return std::ranges::any_of(
+        enemies,
+        [platformBounds, platformRight](const std::unique_ptr<Enemy>& enemy)
+        {
+            if (!enemy->IsLethal())
+                return false;
+
+            const auto enemyBounds = enemy->GetBounds();
+            const float enemyBottom = enemyBounds.position.y + enemyBounds.size.y;
+            const float enemyRight = enemyBounds.position.x + enemyBounds.size.x;
+            return std::abs(enemyBottom - platformBounds.position.y) <= verticalTolerance &&
+                enemyBounds.position.x < platformRight &&
+                enemyRight > platformBounds.position.x;
+        });
 }
 
 void EnemyManager::Draw(Renderer& renderer) const

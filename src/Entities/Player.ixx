@@ -12,6 +12,7 @@ export class Player
     float maximumX;
     float verticalVelocity;
     float horizontalKnockbackVelocity{};
+    bool isDead{};
 
     public:
         Player(float windowWidth, float startPlatformTop);
@@ -22,7 +23,9 @@ export class Player
         Rectangle GetBounds() const;
         void SetHorizontalMovementBounds(float minimumX, float maximumX);
         bool IsFalling() const;
+        bool IsDead() const;
         void LandOn(float platformTop);
+        void Kill();
         void RespawnOnPlatform(float platformCenterX, float platformTop);
         /// Applies a horizontal impulse away from a colliding enemy.
         void ApplyHorizontalKnockback(float direction);

@@ -51,7 +51,7 @@ void Game::LandOnPlatforms(
     const Rectangle currentBounds,
     const std::vector<Platform>& platforms)
 {
-    if (!player.IsFalling())
+    if (player.IsDead() || !player.IsFalling())
         return;
 
     const float previousBottom = previousBounds.position.y + previousBounds.size.y;
@@ -129,8 +129,15 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 
         if (intersects && !enemy->HasHitPlayer())
         {
-            const float enemyCenterX = enemyBounds.position.x + enemyBounds.size.x / 2.f;
-            player.ApplyHorizontalKnockback(playerCenterX < enemyCenterX ? -1.f : 1.f);
+            if (enemy->IsLethal())
+            {
+                player.Kill();
+            }
+            else
+            {
+                const float enemyCenterX = enemyBounds.position.x + enemyBounds.size.x / 2.f;
+                player.ApplyHorizontalKnockback(playerCenterX < enemyCenterX ? -1.f : 1.f);
+            }
             enemy->MarkHitPlayer();
         }
     }
@@ -208,8 +215,17 @@ void Game::Update(const float deltaTime)
         playerBounds.position.x + playerBounds.size.x / 2.f,
         playerBounds.position.y - 80.f
     };
-    enemyManager.Update(deltaTime, maximumHeight, cameraOffset, birdTargetPosition);
+    const auto previousPlatformCount = levelGenerator.GetPlatforms().size();
     levelGenerator.Generate(cameraOffset, maximumHeight);
+    const auto& platforms = levelGenerator.GetPlatforms();
+    const auto newPlatforms =
+        std::span<const Platform>{platforms}.subspan(previousPlatformCount);
+    enemyManager.Update(
+        deltaTime,
+        maximumHeight,
+        cameraOffset,
+        birdTargetPosition,
+        newPlatforms);
     HandleEnemyCollisions(playerBounds);
     levelGenerator.RemoveBelowCamera(cameraOffset);
     enemyManager.RemoveBelowCamera(cameraOffset);
@@ -231,27 +247,33 @@ void Game::Continue()
 {
     if (isGameOver && retryCount > 0)
     {
-        const Platform* lowestStationaryPlatform = nullptr;
-        const Platform* lowestPlatform = nullptr;
+        const Platform* lowestSafeStationaryPlatform = nullptr;
+        const Platform* lowestSafePlatform = nullptr;
         for (const auto& platform : levelGenerator.GetPlatforms())
         {
-            if (lowestPlatform == nullptr ||
-                platform.GetBounds().position.y > lowestPlatform->GetBounds().position.y)
+            if (enemyManager.HasBadBunnyOnPlatform(platform.GetBounds()))
+                continue;
+
+            if (lowestSafePlatform == nullptr ||
+                platform.GetBounds().position.y >
+                    lowestSafePlatform->GetBounds().position.y)
             {
-                lowestPlatform = &platform;
+                lowestSafePlatform = &platform;
             }
 
             if (!platform.IsMoving() &&
-                (lowestStationaryPlatform == nullptr ||
+                (lowestSafeStationaryPlatform == nullptr ||
                  platform.GetBounds().position.y >
-                     lowestStationaryPlatform->GetBounds().position.y))
+                     lowestSafeStationaryPlatform->GetBounds().position.y))
             {
-                lowestStationaryPlatform = &platform;
+                lowestSafeStationaryPlatform = &platform;
             }
         }
 
         const Platform* respawnPlatform =
-            lowestStationaryPlatform != nullptr ? lowestStationaryPlatform : lowestPlatform;
+            lowestSafeStationaryPlatform != nullptr
+                ? lowestSafeStationaryPlatform
+                : lowestSafePlatform;
         if (respawnPlatform == nullptr)
             return;
 

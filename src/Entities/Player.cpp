@@ -40,12 +40,14 @@ void Player::update(const float deltaTime)
 {
     float movement = 0.f;
 
-    // déplacements au clavier
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
-        movement -= speed;
+    if (!isDead)
+    {
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
+            movement -= speed;
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right))
-        movement += speed;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right))
+            movement += speed;
+    }
 
     verticalVelocity += gravity * deltaTime;
     position.x += (movement + horizontalKnockbackVelocity) * deltaTime;
@@ -99,6 +101,11 @@ bool Player::IsFalling() const
     return verticalVelocity > 0.f;
 }
 
+bool Player::IsDead() const
+{
+    return isDead;
+}
+
 /**
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
@@ -109,6 +116,13 @@ void Player::LandOn(const float platformTop)
     verticalVelocity = -jumpSpeed;
 }
 
+void Player::Kill()
+{
+    isDead = true;
+    verticalVelocity = std::max(verticalVelocity, 0.f);
+    horizontalKnockbackVelocity = 0.f;
+}
+
 void Player::RespawnOnPlatform(const float platformCenterX, const float platformTop)
 {
     position = {
@@ -117,10 +131,14 @@ void Player::RespawnOnPlatform(const float platformCenterX, const float platform
     };
     verticalVelocity = -jumpSpeed;
     horizontalKnockbackVelocity = 0.f;
+    isDead = false;
 }
 
 void Player::ApplyHorizontalKnockback(const float direction)
 {
+    if (isDead)
+        return;
+
     horizontalKnockbackVelocity =
         direction < 0.f ? -horizontalKnockbackSpeed : horizontalKnockbackSpeed;
 }

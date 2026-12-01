@@ -2,6 +2,7 @@ export module EnemyManager;
 
 import std;
 import Enemy;
+import Platform;
 import Renderer;
 
 /// Spawns, updates, draws, and removes active enemies.
@@ -16,6 +17,7 @@ export class EnemyManager
     bool spawningStarted{};
 
     void SpawnBirds(float currentHeight, float cameraOffset, Vector2 targetPosition);
+    void SpawnBadBunnies(float currentHeight, std::span<const Platform> newPlatforms);
 
 public:
     EnemyManager(float windowWidth, float windowHeight);
@@ -24,13 +26,21 @@ public:
     void Reset();
 
     /// Advances enemies and spawns them according to player height.
-    void Update(float deltaTime, float currentHeight, float cameraOffset, Vector2 targetPosition);
+    void Update(
+        float deltaTime,
+        float currentHeight,
+        float cameraOffset,
+        Vector2 targetPosition,
+        std::span<const Platform> newPlatforms);
 
     /// Removes enemies that have flown below the visible world.
     void RemoveBelowCamera(float cameraOffset);
 
     /// Returns active enemies for collision handling.
     std::vector<std::unique_ptr<Enemy>>& GetEnemies();
+
+    /// Returns whether a lethal enemy is currently on the given platform.
+    bool HasBadBunnyOnPlatform(Rectangle platformBounds) const;
 
     /// Draws all active enemies.
     void Draw(Renderer& renderer) const;
