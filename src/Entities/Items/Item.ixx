@@ -1,7 +1,32 @@
 module;
 export module Item;
 
+import std;
 import Renderer;
+
+export enum class ItemType
+{
+    Heart,
+    PurpleShoes
+};
+
+export enum class ItemEffect
+{
+    GrantRetry,
+    JumpBoost
+};
+
+export struct ItemDefinition
+{
+    ItemType type;
+    ItemEffect effect;
+    std::optional<float> effectDurationSeconds;
+    float rarityCoefficient;
+    Vector2 size;
+};
+
+export std::span<const ItemDefinition> GetItemDefinitions();
+export const ItemDefinition& GetItemDefinition(ItemType type);
 
 /// Provides game actions that collectible items can invoke.
 export class ItemPickupHandler
@@ -9,22 +34,22 @@ export class ItemPickupHandler
 public:
     virtual ~ItemPickupHandler() = default;
 
-    virtual void GrantRetry() = 0;
+    virtual void ApplyItemEffect(
+        ItemEffect effect,
+        std::optional<float> durationSeconds) = 0;
 };
 
-/// A world-space collectible item.
+/// A world-space collectible item defined by data rather than a dedicated subclass.
 export class Item
 {
     Rectangle bounds;
-
-protected:
-    explicit Item(Rectangle bounds);
+    const ItemDefinition& definition;
 
 public:
-    virtual ~Item() = default;
+    Item(ItemType type, Vector2 position);
 
-    virtual void Draw(Renderer& renderer) const = 0;
-    virtual void OnPickedUp(ItemPickupHandler& handler) const = 0;
+    void Draw(Renderer& renderer) const;
+    void OnPickedUp(ItemPickupHandler& handler) const;
 
     Rectangle GetBounds() const;
     void SetPosition(Vector2 position);

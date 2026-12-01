@@ -38,7 +38,9 @@ export class Game : public ItemPickupHandler
     /// Rightward camera displacement used only while scrolling through the bonus level.
     float horizontalCameraOffset{};
     std::optional<Player> savedNormalPlayer;
+    std::mt19937 randomEngine{std::random_device{}()};
     bool bonusLevelActive{};
+    bool jumpBoostCollectedInBonusLevel{};
     float bonusAnnouncementElapsed{};
     /// Prevents immediately re-entering the same door after returning to the normal level.
     bool mustLeaveDoor{};
@@ -78,8 +80,10 @@ public:
     /// Continues from the current platforms while preserving the score, if a retry is available.
     void Continue();
 
-    /// Adds one available continue.
-    void GrantRetry() override;
+    /// Applies a collectible's effect to the current player.
+    void ApplyItemEffect(
+        ItemEffect effect,
+        std::optional<float> durationSeconds) override;
 
     /// Returns the background color for the currently active level.
     Color GetBackgroundColor() const;

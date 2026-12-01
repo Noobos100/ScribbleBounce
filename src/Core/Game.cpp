@@ -2,8 +2,6 @@ module;
 
 module Game;
 
-import Heart;
-
 /**
  * @copydoc Game::Game(float, float)
  * @details The width is forwarded to the player, while the height is retained for camera
@@ -40,6 +38,7 @@ void Game::ResetGame()
     horizontalCameraOffset = 0.f;
     savedNormalPlayer.reset();
     bonusLevelActive = false;
+    jumpBoostCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
     mustLeaveDoor = false;
     isGameOver = false;
@@ -89,8 +88,19 @@ bool Game::TouchesDoor(const Rectangle playerBounds) const
 void Game::EnterBonusLevel()
 {
     savedNormalPlayer = player;
-    bonusLevel.Start(std::make_unique<Heart>(Vector2{}));
+    const auto itemDefinitions = GetItemDefinitions();
+    std::vector<double> weights;
+    weights.reserve(itemDefinitions.size());
+    for (const auto& definition : itemDefinitions)
+        weights.push_back(definition.rarityCoefficient);
+
+    std::discrete_distribution<std::size_t> itemDistribution(
+        weights.begin(),
+        weights.end());
+    const auto& endItemDefinition = itemDefinitions[itemDistribution(randomEngine)];
+    bonusLevel.Start(std::make_unique<Item>(endItemDefinition.type, Vector2{}));
     bonusLevelActive = true;
+    jumpBoostCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
     player.SetHorizontalMovementBounds(0.f, bonusLevel.GetWorldWidth());
     const auto startPlatform = bonusLevel.GetPlatforms().front().GetBounds();
@@ -105,8 +115,17 @@ void Game::ExitBonusLevel()
 {
     bonusLevelActive = false;
     if (savedNormalPlayer)
+    {
+        if (jumpBoostCollectedInBonusLevel)
+        {
+            savedNormalPlayer->SetJumpBoostTimer(
+                player.GetJumpBoostRemaining(),
+                player.GetJumpBoostDuration());
+        }
         player = *savedNormalPlayer;
+    }
     savedNormalPlayer.reset();
+    jumpBoostCollectedInBonusLevel = false;
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = true;
 }
@@ -294,11 +313,25 @@ void Game::Continue()
 }
 
 /**
- * @copydoc Game::GrantRetry()
+ * @copydoc Game::ApplyItemEffect(ItemEffect, std::optional<float>)
  */
-void Game::GrantRetry()
+void Game::ApplyItemEffect(
+    const ItemEffect effect,
+    const std::optional<float> durationSeconds)
 {
-    ++retryCount;
+    switch (effect)
+    {
+    case ItemEffect::GrantRetry:
+        ++retryCount;
+        break;
+    case ItemEffect::JumpBoost:
+        if (!durationSeconds)
+            throw std::invalid_argument("Jump boost item requires an effect duration.");
+        player.StartJumpBoost(*durationSeconds);
+        if (bonusLevelActive)
+            jumpBoostCollectedInBonusLevel = true;
+        break;
+    }
 }
 
 Color Game::GetBackgroundColor() const
@@ -354,6 +387,26 @@ void Game::Draw(Renderer& renderer) const
 
     const auto retryText = "Retry: " + std::to_string(retryCount);
     renderer.DrawText(retryText, {16.f, 16.f}, 24, {0, 0, 0});
+
+    if (player.GetJumpBoostRemaining() > 0.f)
+    {
+        constexpr float barX = 16.f;
+        constexpr float barY = 48.f;
+        constexpr float barWidth = 160.f;
+        constexpr float barHeight = 12.f;
+        const float remainingWidth = barWidth *
+            std::clamp(
+                player.GetJumpBoostRemaining() / player.GetJumpBoostDuration(),
+                0.f,
+                1.f);
+        renderer.DrawRectangle(
+            {{barX, barY}, {barWidth, barHeight}},
+            {55, 45, 65});
+        renderer.DrawRectangle(
+            {{barX, barY}, {remainingWidth, barHeight}},
+            {145, 55, 210});
+        renderer.DrawText("Jump Boost", {barX, barY + 14.f}, 16, {75, 30, 100});
+    }
 
     if (isGameOver)
     {

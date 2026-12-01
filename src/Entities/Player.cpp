@@ -16,6 +16,7 @@ namespace
     constexpr float horizontalKnockbackDamping = 3.5f;
     constexpr float temporaryInvincibilityDuration = 2.f;
     constexpr float invincibilityBlinkInterval = 0.1f;
+    constexpr float jumpBoostSpeed = 1200.f;
 }
 
 /**
@@ -42,6 +43,7 @@ void Player::update(const float deltaTime)
 {
     temporaryInvincibilityRemaining =
         std::max(0.f, temporaryInvincibilityRemaining - deltaTime);
+    jumpBoostRemaining = std::max(0.f, jumpBoostRemaining - deltaTime);
 
     float movement = 0.f;
 
@@ -122,6 +124,16 @@ bool Player::IsInvincible() const
     return temporaryInvincibilityRemaining > 0.f;
 }
 
+float Player::GetJumpBoostRemaining() const
+{
+    return jumpBoostRemaining;
+}
+
+float Player::GetJumpBoostDuration() const
+{
+    return jumpBoostDuration;
+}
+
 /**
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
@@ -129,7 +141,7 @@ bool Player::IsInvincible() const
 void Player::LandOn(const float platformTop)
 {
     position.y = platformTop - size.y;
-    verticalVelocity = -jumpSpeed;
+    verticalVelocity = -(jumpBoostRemaining > 0.f ? jumpBoostSpeed : jumpSpeed);
 }
 
 void Player::Kill()
@@ -154,6 +166,20 @@ void Player::RespawnOnPlatform(const float platformCenterX, const float platform
 void Player::StartTemporaryInvincibility()
 {
     temporaryInvincibilityRemaining = temporaryInvincibilityDuration;
+}
+
+void Player::StartJumpBoost(const float durationSeconds)
+{
+    jumpBoostDuration = durationSeconds;
+    jumpBoostRemaining = durationSeconds;
+}
+
+void Player::SetJumpBoostTimer(
+    const float remainingTime,
+    const float durationSeconds)
+{
+    jumpBoostDuration = durationSeconds;
+    jumpBoostRemaining = std::clamp(remainingTime, 0.f, durationSeconds);
 }
 
 void Player::ApplyHorizontalKnockback(const float direction)

@@ -1,8 +1,90 @@
 module Item;
 
-Item::Item(const Rectangle bounds)
-    : bounds(bounds)
+import std;
+
+namespace
 {
+    constexpr std::array itemDefinitions{
+        ItemDefinition{
+            .type = ItemType::Heart,
+            .effect = ItemEffect::GrantRetry,
+            .effectDurationSeconds = std::nullopt,
+            .rarityCoefficient = .5f,
+            .size = {.x = 20.f, .y = 20.f}
+        },
+        ItemDefinition{
+            .type = ItemType::PurpleShoes,
+            .effect = ItemEffect::JumpBoost,
+            .effectDurationSeconds = 15.f,
+            .rarityCoefficient = .5f,
+            .size = {.x = 22.f, .y = 16.f}
+        }
+    };
+}
+
+std::span<const ItemDefinition> GetItemDefinitions()
+{
+    return itemDefinitions;
+}
+
+const ItemDefinition& GetItemDefinition(const ItemType type)
+{
+    const auto definition = std::ranges::find(
+        itemDefinitions,
+        type,
+        &ItemDefinition::type);
+    if (definition != itemDefinitions.end())
+        return *definition;
+    throw std::invalid_argument("Unknown item type.");
+}
+
+Item::Item(const ItemType type, const Vector2 position)
+    : bounds{position, GetItemDefinition(type).size},
+      definition(GetItemDefinition(type))
+{
+}
+
+void Item::Draw(Renderer& renderer) const
+{
+    const auto position = bounds.position;
+    switch (definition.type)
+    {
+        case ItemType::Heart:
+        {
+            constexpr Color heartColor{255, 105, 180};
+            renderer.DrawCircle({position.x + 6.f, position.y + 6.f}, 6.f, heartColor);
+            renderer.DrawCircle({position.x + 14.f, position.y + 6.f}, 6.f, heartColor);
+            renderer.DrawRectangle(
+                {.position = {position.x + 3.f, position.y + 5.f}, .size = {14.f, 8.f}},
+                heartColor);
+            renderer.DrawRectangle(
+                {.position = {position.x + 4.f, position.y + 12.f}, .size = {12.f, 3.f}},
+                heartColor);
+            renderer.DrawRectangle(
+                {.position = {position.x + 6.f, position.y + 15.f}, .size = {8.f, 2.f}},
+                heartColor);
+            renderer.DrawRectangle(
+                {.position = {position.x + 8.f, position.y + 17.f}, .size = {4.f, 2.f}},
+                heartColor);
+            break;
+        }
+        case ItemType::PurpleShoes:
+        {
+            constexpr Color purple{145, 55, 210};
+            constexpr Color highlight{205, 135, 255};
+            renderer.DrawRectangle({{position.x + 2.f, position.y + 10.f}, {17.f, 4.f}}, purple);
+            renderer.DrawRectangle({{position.x + 7.f, position.y + 6.f}, {10.f, 5.f}}, purple);
+            renderer.DrawRectangle({{position.x + 5.f, position.y + 14.f}, {16.f, 2.f}}, highlight);
+            renderer.DrawRectangle({{position.x + 7.f, position.y + 3.f}, {4.f, 5.f}}, highlight);
+            renderer.DrawRectangle({{position.x + 2.f, position.y + 11.f}, {4.f, 3.f}}, highlight);
+            break;
+        }
+    }
+}
+
+void Item::OnPickedUp(ItemPickupHandler& handler) const
+{
+    handler.ApplyItemEffect(definition.effect, definition.effectDurationSeconds);
 }
 
 Rectangle Item::GetBounds() const
