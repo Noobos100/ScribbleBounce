@@ -40,8 +40,6 @@ export class Game : public ItemPickupHandler
     std::optional<Player> savedNormalPlayer;
     std::mt19937 randomEngine{std::random_device{}()};
     bool bonusLevelActive{};
-    bool jumpBoostCollectedInBonusLevel{};
-    bool anvilCollectedInBonusLevel{};
     float bonusAnnouncementElapsed{};
     /// Prevents immediately re-entering the same door after returning to the normal level.
     bool mustLeaveDoor{};

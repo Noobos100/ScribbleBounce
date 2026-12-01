@@ -38,8 +38,6 @@ void Game::ResetGame()
     horizontalCameraOffset = 0.f;
     savedNormalPlayer.reset();
     bonusLevelActive = false;
-    jumpBoostCollectedInBonusLevel = false;
-    anvilCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
     mustLeaveDoor = false;
     isGameOver = false;
@@ -89,26 +87,18 @@ bool Game::TouchesDoor(const Rectangle playerBounds) const
 void Game::EnterBonusLevel()
 {
     savedNormalPlayer = player;
-    const auto itemDefinitions = GetItemDefinitions();
-    std::vector<double> weights;
-    weights.reserve(itemDefinitions.size());
-    for (const auto& definition : itemDefinitions)
-        weights.push_back(definition.rarityCoefficient);
 
-    std::discrete_distribution<std::size_t> itemDistribution(
-        weights.begin(),
-        weights.end());
-    const auto& endItemDefinition = itemDefinitions[itemDistribution(randomEngine)];
-    bonusLevel.Start(std::make_unique<Item>(endItemDefinition.type, Vector2{}));
+    // les niveaux bonus ont un item à la fin qui est choisi au hasard avec un coefficient de rareté
+    bonusLevel.Start(Item::CreateRandom(randomEngine, Vector2{}));
     bonusLevelActive = true;
-    jumpBoostCollectedInBonusLevel = false;
-    anvilCollectedInBonusLevel = false;
     bonusAnnouncementElapsed = 0.f;
+
     player.SetHorizontalMovementBounds(0.f, bonusLevel.GetWorldWidth());
     const auto startPlatform = bonusLevel.GetPlatforms().front().GetBounds();
     player.RespawnOnPlatform(
         startPlatform.position.x + startPlatform.size.x / 2.f,
-        startPlatform.position.y);
+        startPlatform.position.y
+    );
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = false;
 }
@@ -118,23 +108,15 @@ void Game::ExitBonusLevel()
     bonusLevelActive = false;
     if (savedNormalPlayer)
     {
-        if (jumpBoostCollectedInBonusLevel)
-        {
-            savedNormalPlayer->SetJumpBoostTimer(
-                player.GetJumpBoostRemaining(),
-                player.GetJumpBoostDuration());
-        }
-        if (anvilCollectedInBonusLevel)
-        {
-            savedNormalPlayer->SetAnvilTimer(
-                player.GetAnvilRemaining(),
-                player.GetAnvilDuration());
-        }
+        savedNormalPlayer->SetJumpBoostTimer(
+            player.GetJumpBoostRemaining(),
+            player.GetJumpBoostDuration());
+        savedNormalPlayer->SetAnvilTimer(
+            player.GetAnvilRemaining(),
+            player.GetAnvilDuration());
         player = *savedNormalPlayer;
     }
     savedNormalPlayer.reset();
-    jumpBoostCollectedInBonusLevel = false;
-    anvilCollectedInBonusLevel = false;
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = true;
 }
@@ -339,15 +321,11 @@ void Game::ApplyItemEffect(
         if (!durationSeconds)
             throw std::invalid_argument("Jump boost item requires an effect duration.");
         player.StartJumpBoost(*durationSeconds);
-        if (bonusLevelActive)
-            jumpBoostCollectedInBonusLevel = true;
         break;
     case ItemEffect::SuppressJump:
         if (!durationSeconds)
             throw std::invalid_argument("Anvil item requires an effect duration.");
         player.StartAnvil(*durationSeconds);
-        if (bonusLevelActive)
-            anvilCollectedInBonusLevel = true;
         break;
     }
 }
@@ -388,17 +366,17 @@ void Game::Draw(Renderer& renderer) const
         24,
         {0, 0, 0});
 
-    constexpr float bonusAnnouncementDuration = 3.f;
-    constexpr float bonusFlashInterval = 0.25f;
-    if (bonusLevelActive && bonusAnnouncementElapsed < bonusAnnouncementDuration &&
-        static_cast<unsigned int>(bonusAnnouncementElapsed / bonusFlashInterval) % 2 == 0)
+    if (bonusLevelActive)
     {
         constexpr std::string_view bonusText = "BONUS";
         constexpr unsigned int bonusTextSize = 48;
         const auto [bonusTextWidth, bonusTextHeight] =
             renderer.MeasureText(bonusText, bonusTextSize);
-        renderer.DrawText(
+        renderer.RenderFlashText(
             bonusText,
+            bonusAnnouncementElapsed,
+            3.f,
+            0.25f,
             {(windowWidth - bonusTextWidth) / 2.f, (windowHeight - bonusTextHeight) / 2.f},
             bonusTextSize,
             {255, 230, 80});
@@ -409,42 +387,22 @@ void Game::Draw(Renderer& renderer) const
 
     if (player.GetJumpBoostRemaining() > 0.f)
     {
-        constexpr float barX = 16.f;
-        constexpr float barY = 48.f;
-        constexpr float barWidth = 160.f;
-        constexpr float barHeight = 12.f;
-        const float remainingWidth = barWidth *
-            std::clamp(
-                player.GetJumpBoostRemaining() / player.GetJumpBoostDuration(),
-                0.f,
-                1.f);
-        renderer.DrawRectangle(
-            {{barX, barY}, {barWidth, barHeight}},
-            {55, 45, 65});
-        renderer.DrawRectangle(
-            {{barX, barY}, {remainingWidth, barHeight}},
-            {145, 55, 210});
-        renderer.DrawText("Jump Boost", {barX, barY + 14.f}, 16, {75, 30, 100});
+        renderer.RenderBar(
+            player.GetJumpBoostRemaining() / player.GetJumpBoostDuration(),
+            {.red = 145, .green = 55, .blue = 210},
+            "Jump Boost",
+            {.x = 16.f, .y = 48.f}
+        );
     }
 
     if (player.GetAnvilRemaining() > 0.f)
     {
-        constexpr float barX = 16.f;
-        constexpr float barY = 84.f;
-        constexpr float barWidth = 160.f;
-        constexpr float barHeight = 12.f;
-        const float remainingWidth = barWidth *
-            std::clamp(
-                player.GetAnvilRemaining() / player.GetAnvilDuration(),
-                0.f,
-                1.f);
-        renderer.DrawRectangle(
-            {{barX, barY}, {barWidth, barHeight}},
-            {55, 45, 65});
-        renderer.DrawRectangle(
-            {{barX, barY}, {remainingWidth, barHeight}},
-            {90, 100, 110});
-        renderer.DrawText("Hold Space: Anvil", {barX, barY + 14.f}, 16, {60, 65, 75});
+        renderer.RenderBar(
+            player.GetAnvilRemaining() / player.GetAnvilDuration(),
+            {.red = 90, .green = 100, .blue = 110},
+            "Hold Space: Anvil",
+            {.x = 16.f, .y = 84.f}
+        );
     }
 
     if (isGameOver)

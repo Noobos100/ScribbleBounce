@@ -48,6 +48,23 @@ public:
         Color color) = 0;
     /// Returns the rendered text's width and height in screen coordinates.
     virtual TextSize MeasureText(std::string_view text, unsigned int characterSize) = 0;
+    /// Draws text only during the visible phases of a repeating flash interval.
+    virtual void RenderFlashText(
+        std::string_view text,
+        float elapsedSeconds,
+        float durationSeconds,
+        float flashIntervalSeconds,
+        Vector2 position,
+        unsigned int characterSize,
+        Color color) = 0;
+    /// Draws a labeled screen-space progress bar with completion clamped to [0, 1].
+    virtual void RenderBar(
+        float completion,
+        Color color,
+        std::string_view label,
+        Vector2 position,
+        float width = 160.f,
+        float height = 12.f) = 0;
     /// Sets the vertical world-to-screen offset used for world-space rectangles.
     virtual void SetWorldCameraOffset(float verticalOffset, float horizontalOffset) = 0;
     /// Presents the completed frame.

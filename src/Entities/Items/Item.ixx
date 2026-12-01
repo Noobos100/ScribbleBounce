@@ -50,6 +50,10 @@ export class Item
 public:
     Item(ItemType type, Vector2 position);
 
+    static std::unique_ptr<Item> CreateRandom(
+        std::mt19937& randomEngine,
+        Vector2 position);
+
     void Draw(Renderer& renderer) const;
     void OnPickedUp(ItemPickupHandler& handler) const;
 

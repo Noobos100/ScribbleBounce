@@ -44,6 +44,22 @@ const ItemDefinition& GetItemDefinition(const ItemType type)
     throw std::invalid_argument("Unknown item type.");
 }
 
+std::unique_ptr<Item> Item::CreateRandom(
+    std::mt19937& randomEngine,
+    const Vector2 position)
+{
+    std::vector<double> weights;
+    weights.reserve(itemDefinitions.size());
+    for (const auto& definition : itemDefinitions)
+        weights.push_back(definition.rarityCoefficient);
+
+    std::discrete_distribution<std::size_t> itemDistribution(
+        weights.begin(),
+        weights.end());
+    const auto& definition = itemDefinitions[itemDistribution(randomEngine)];
+    return std::make_unique<Item>(definition.type, position);
+}
+
 Item::Item(const ItemType type, const Vector2 position)
     : bounds{position, GetItemDefinition(type).size},
       definition(GetItemDefinition(type))

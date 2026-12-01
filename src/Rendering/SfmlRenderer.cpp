@@ -75,6 +75,53 @@ TextSize SfmlRenderer::MeasureText(
     return {bounds.size.x, bounds.size.y};
 }
 
+void SfmlRenderer::RenderFlashText(
+    const std::string_view value,
+    const float elapsedSeconds,
+    const float durationSeconds,
+    const float flashIntervalSeconds,
+    const Vector2 position,
+    const unsigned int characterSize,
+    const Color color)
+{
+    if (elapsedSeconds < 0.f || elapsedSeconds >= durationSeconds ||
+        flashIntervalSeconds <= 0.f)
+    {
+        return;
+    }
+
+    if (static_cast<unsigned int>(elapsedSeconds / flashIntervalSeconds) % 2 == 0)
+        DrawText(value, position, characterSize, color);
+}
+
+void SfmlRenderer::RenderBar(
+    const float completion,
+    const Color color,
+    const std::string_view label,
+    const Vector2 position,
+    const float width,
+    const float height)
+{
+    constexpr Color backgroundColor{55, 45, 65};
+    constexpr unsigned int labelCharacterSize = 16;
+    const auto clampedCompletion = std::clamp(completion, 0.f, 1.f);
+    const Color labelColor{
+        static_cast<std::uint8_t>(color.red / 2),
+        static_cast<std::uint8_t>(color.green / 2),
+        static_cast<std::uint8_t>(color.blue / 2)
+    };
+
+    DrawRectangle({position, {width, height}}, backgroundColor);
+    DrawRectangle(
+        {position, {width * clampedCompletion, height}},
+        color);
+    DrawText(
+        label,
+        {position.x, position.y + height + 2.f},
+        labelCharacterSize,
+        labelColor);
+}
+
 void SfmlRenderer::SetWorldCameraOffset(
     const float verticalOffset,
     const float horizontalOffset)
