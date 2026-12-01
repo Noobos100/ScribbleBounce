@@ -41,6 +41,7 @@ void Game::ResetGame()
     bonusAnnouncementElapsed = 0.f;
     mustLeaveDoor = false;
     isGameOver = false;
+    isPaused = false;
     levelGenerator.Generate(cameraOffset, maximumHeight);
 }
 
@@ -163,7 +164,7 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
  */
 void Game::Update(const float deltaTime)
 {
-    if (isGameOver)
+    if (isGameOver || isPaused)
         return;
 
     const auto previousBounds = player.GetBounds();
@@ -253,6 +254,15 @@ void Game::Restart()
 {
     if (isGameOver)
         ResetGame();
+}
+
+/**
+ * @copydoc Game::TogglePause()
+ */
+void Game::TogglePause()
+{
+    if (!isGameOver)
+        isPaused = !isPaused;
 }
 
 /**
@@ -417,6 +427,17 @@ void Game::Draw(Renderer& renderer) const
         renderer.DrawText(
             gameOverText,
             {(windowWidth - gameOverWidth) / 2.f, (windowHeight - gameOverHeight) / 2.f},
+            32,
+            {0, 0, 0});
+    }
+
+    if (isPaused)
+    {
+        constexpr std::string_view pausedText = "Paused\nPress P to Resume";
+        const auto [pausedWidth, pausedHeight] = renderer.MeasureText(pausedText, 32);
+        renderer.DrawText(
+            pausedText,
+            {(windowWidth - pausedWidth) / 2.f, (windowHeight - pausedHeight) / 2.f},
             32,
             {0, 0, 0});
     }

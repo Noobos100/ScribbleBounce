@@ -36,6 +36,8 @@ int main()
                     game.Restart();
                 else if (keyPressed->code == sf::Keyboard::Key::C)
                     game.Continue();
+                else if (keyPressed->code == sf::Keyboard::Key::P)
+                    game.TogglePause();
             }
         }
 

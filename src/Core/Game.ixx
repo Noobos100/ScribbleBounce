@@ -29,6 +29,8 @@ export class Game : public ItemPickupHandler
     unsigned int retryCount{};
     /// True after the player falls below the visible world area.
     bool isGameOver{};
+    /// True while gameplay updates are suspended.
+    bool isPaused{};
     /// Window width in world units, used to keep generated platforms on screen.
     float windowWidth;
     /// Window height in SFML world-coordinate units, used to place the camera threshold.
@@ -75,6 +77,9 @@ public:
 
     /// Starts a new run with a reset score after game over.
     void Restart();
+
+    /// Toggles the paused state while a run is active.
+    void TogglePause();
 
     /// Continues from the current platforms while preserving the score, if a retry is available.
     void Continue();
