@@ -2,8 +2,9 @@ module BonusLevel;
 
 import std;
 
-BonusLevel::BonusLevel(const float windowWidth)
+BonusLevel::BonusLevel(const float windowWidth, const float windowHeight)
     : windowWidth(windowWidth),
+      windowHeight(windowHeight),
       randomEngine(std::random_device{}())
 {
 }
@@ -18,6 +19,7 @@ void BonusLevel::Start(std::unique_ptr<Item> endItem)
     constexpr float maximumPlatformTop = 540.f;
 
     platforms.clear();
+    spikes.clear();
     this->endItem = std::move(endItem);
     platforms.emplace_back(38.f, 540.f, platformWidth, platformHeight);
     std::uniform_int_distribution platformCountDistribution(10, 15 );
@@ -51,6 +53,18 @@ void BonusLevel::Start(std::unique_ptr<Item> endItem)
             direction * platformMovementSpeed);
     }
 
+    for (std::size_t index = 1; index < platforms.size(); ++index)
+    {
+        constexpr float spikeWaveInterval = 1.5f;
+        const auto previousBounds = platforms[index - 1].GetBounds();
+        const auto platformBounds = platforms[index].GetBounds();
+        const float gapCenterX =
+            (previousBounds.position.x + previousBounds.size.x + platformBounds.position.x) / 2.f;
+        const float startDelay = static_cast<float>(index - 1) * spikeWaveInterval;
+        spikes.emplace_back(gapCenterX, windowHeight, true, startDelay);
+        spikes.emplace_back(gapCenterX, windowHeight, false, startDelay);
+    }
+
     if (this->endItem)
     {
         const auto lastPlatformBounds = platforms.back().GetBounds();
@@ -66,6 +80,9 @@ void BonusLevel::Update(const float deltaTime)
 {
     for (auto& platform : platforms)
         platform.Update(deltaTime);
+
+    for (auto& spike : spikes)
+        spike.Update(deltaTime);
 
     if (endItem && !platforms.empty())
     {
@@ -83,8 +100,25 @@ void BonusLevel::Draw(Renderer& renderer) const
     for (const auto& platform : platforms)
         platform.Draw(renderer);
 
+    for (const auto& spike : spikes)
+        spike.Draw(renderer);
+
     if (endItem)
         endItem->Draw(renderer);
+}
+
+bool BonusLevel::IsPlayerTouchingSpikes(const Rectangle playerBounds) const
+{
+    return std::ranges::any_of(
+        spikes,
+        [playerBounds](const Spike& spike)
+        {
+            const auto spikeBounds = spike.GetBounds();
+            return spikeBounds.position.x < playerBounds.position.x + playerBounds.size.x &&
+                spikeBounds.position.x + spikeBounds.size.x > playerBounds.position.x &&
+                spikeBounds.position.y < playerBounds.position.y + playerBounds.size.y &&
+                spikeBounds.position.y + spikeBounds.size.y > playerBounds.position.y;
+        });
 }
 
 std::unique_ptr<Item> BonusLevel::TryCollectItem(const Rectangle playerBounds)

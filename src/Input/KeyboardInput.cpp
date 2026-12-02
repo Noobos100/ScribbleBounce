@@ -30,7 +30,7 @@ InputState KeyboardInput::GetState()
     const bool left = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left);
     const bool right = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right);
 
-    InputState state{
+    const InputState state{
         .horizontalMovement = static_cast<float>(right) - static_cast<float>(left),
         .anvilHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space),
         .restartPressed = restartPressed,

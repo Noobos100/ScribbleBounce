@@ -31,6 +31,8 @@ export class Game : public ItemPickupHandler
     unsigned int retryCount{};
     /// True after the player falls below the visible world area.
     bool isGameOver{};
+    /// True while player and gameplay movement is enabled.
+    bool movementsEnabled{};
     /// True while gameplay updates are suspended.
     bool isPaused{};
     /// Window width in world units, used to keep generated platforms on screen.
@@ -49,6 +51,8 @@ export class Game : public ItemPickupHandler
     bool mustLeaveDoor{};
     /// Resets the player, platforms, camera, and score for a new run.
     void ResetGame();
+    void DisableMovements();
+    void EnableMovements();
     void LandOnPlatforms(
         Rectangle previousBounds,
         Rectangle currentBounds,

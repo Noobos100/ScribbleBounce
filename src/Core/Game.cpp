@@ -11,7 +11,7 @@ Game::Game(const float windowWidth, const float windowHeight)
 :
       levelGenerator(windowWidth, windowHeight),
       enemyManager(windowWidth, windowHeight),
-      bonusLevel(windowWidth),
+      bonusLevel(windowWidth, windowHeight),
       player(windowWidth, 540.f),
       runStartPlayerY(player.GetBounds().position.y),
       windowWidth(windowWidth),
@@ -42,7 +42,18 @@ void Game::ResetGame()
     mustLeaveDoor = false;
     isGameOver = false;
     isPaused = false;
+    EnableMovements();
     levelGenerator.Generate(cameraOffset, maximumHeight);
+}
+
+void Game::DisableMovements()
+{
+    movementsEnabled = false;
+}
+
+void Game::EnableMovements()
+{
+    movementsEnabled = true;
 }
 
 void Game::LandOnPlatforms(
@@ -51,7 +62,7 @@ void Game::LandOnPlatforms(
     const std::vector<Platform>& platforms,
     const bool anvilHeld)
 {
-    if (player.IsDead() || !player.IsFalling())
+    if (!movementsEnabled || player.IsDead() || !player.IsFalling())
         return;
 
     const float previousBottom = previousBounds.position.y + previousBounds.size.y;
@@ -117,6 +128,8 @@ void Game::ExitBonusLevel()
     savedNormalPlayer.reset();
     horizontalCameraOffset = 0.f;
     mustLeaveDoor = true;
+    player.StartTemporaryInvincibility();
+    EnableMovements();
 }
 
 void Game::HandleEnemyCollisions(const Rectangle playerBounds)
@@ -163,7 +176,10 @@ void Game::Update(const float deltaTime, const InputState input)
         return;
 
     const auto previousBounds = player.GetBounds();
-    player.update(deltaTime, input);
+    auto playerInput = input;
+    if (!movementsEnabled)
+        playerInput.horizontalMovement = 0.f;
+    player.update(deltaTime, playerInput);
     const auto currentBounds = player.GetBounds();
 
     if (bonusLevelActive)
@@ -183,6 +199,12 @@ void Game::UpdateBonusLevel(
 {
     bonusAnnouncementElapsed += deltaTime;
     bonusLevel.Update(deltaTime);
+    if (movementsEnabled &&
+        bonusLevel.IsPlayerTouchingSpikes(player.GetBounds()))
+    {
+        DisableMovements();
+    }
+
     LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms(), anvilHeld);
     if (const auto item = bonusLevel.TryCollectItem(player.GetBounds()))
         item->OnPickedUp(*this);
@@ -239,6 +261,7 @@ void Game::UpdateNormalLevel(
     if (player.GetBounds().position.y > windowHeight - cameraOffset)
     {
         isGameOver = true;
+        DisableMovements();
         return;
     }
 
@@ -329,6 +352,7 @@ void Game::Continue()
         scoreAtRunStart = maximumHeight;
         maximumRiseThisRun = 0.f;
         isGameOver = false;
+        EnableMovements();
     }
 }
 
@@ -453,6 +477,7 @@ void Game::Draw(Renderer& renderer) const
 
     if (isGameOver)
     {
+        // todo: replace keys with configurable input bindings
         const auto gameOverText =
             "Game Over\nFinal Score: " +
             std::to_string(static_cast<int>(maximumHeight)) +
