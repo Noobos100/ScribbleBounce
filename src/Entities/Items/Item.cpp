@@ -8,21 +8,28 @@ namespace
         ItemDefinition{
             .type = ItemType::Heart,
             .effect = ItemEffect::GrantRetry,
-            .rarityCoefficient = .3f,
+            .rarityCoefficient = .2,
             .size = {.x = 20.f, .y = 20.f}
         },
         ItemDefinition{
             .type = ItemType::PurpleShoes,
             .effect = ItemEffect::JumpBoost,
             .effectDurationSeconds = 15.f,
-            .rarityCoefficient = .3f,
+            .rarityCoefficient = .4f,
             .size = {.x = 22.f, .y = 16.f}
         },
         ItemDefinition{
             .type = ItemType::Anvil,
             .effect = ItemEffect::SuppressJump,
             .effectDurationSeconds = 10.f,
-            .rarityCoefficient = .4f,
+            .rarityCoefficient = .3f,
+            .size = {.x = 24.f, .y = 24.f}
+        },
+        ItemDefinition{
+            .type = ItemType::YellowStar,
+            .effect = ItemEffect::GrantInvincibility,
+            .effectDurationSeconds = 10.f,
+            .rarityCoefficient = .1f,
             .size = {.x = 24.f, .y = 24.f}
         }
     };
@@ -109,6 +116,20 @@ void Item::Draw(Renderer& renderer) const
             renderer.DrawRectangle({{position.x + 7.f, position.y + 11.f}, {10.f, 6.f}}, iron);
             renderer.DrawRectangle({{position.x + 3.f, position.y + 17.f}, {18.f, 4.f}}, iron);
             renderer.DrawRectangle({{position.x + 5.f, position.y + 5.f}, {14.f, 2.f}}, highlight);
+            break;
+        }
+        case ItemType::YellowStar:
+        {
+            constexpr Color gold{255, 190, 0};
+            constexpr Color highlight{255, 240, 100};
+            renderer.DrawRectangle({{position.x + 10.f, position.y}, {4.f, 7.f}}, gold);
+            renderer.DrawRectangle({{position.x + 8.f, position.y + 6.f}, {8.f, 5.f}}, gold);
+            renderer.DrawRectangle({{position.x + 3.f, position.y + 9.f}, {18.f, 5.f}}, gold);
+            renderer.DrawRectangle({{position.x, position.y + 12.f}, {24.f, 4.f}}, gold);
+            renderer.DrawRectangle({{position.x + 4.f, position.y + 16.f}, {16.f, 4.f}}, gold);
+            renderer.DrawRectangle({{position.x + 6.f, position.y + 20.f}, {5.f, 4.f}}, gold);
+            renderer.DrawRectangle({{position.x + 13.f, position.y + 20.f}, {5.f, 4.f}}, gold);
+            renderer.DrawRectangle({{position.x + 11.f, position.y + 3.f}, {2.f, 7.f}}, highlight);
             break;
         }
     }

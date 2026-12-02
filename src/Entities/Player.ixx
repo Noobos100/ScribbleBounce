@@ -3,6 +3,7 @@ export module Player;
 
 import Renderer;
 import Input;
+import StatusEffects;
 
 export class Player
 {
@@ -14,10 +15,8 @@ export class Player
     float verticalVelocity;
     float horizontalKnockbackVelocity{};
     float temporaryInvincibilityRemaining{};
-    float jumpBoostRemaining{};
-    float jumpBoostDuration{};
-    float anvilRemaining{};
-    float anvilDuration{};
+    float invincibilityColorElapsed{};
+    StatusEffects statusEffects;
     bool isDead{};
 
     public:
@@ -31,23 +30,13 @@ export class Player
         bool IsFalling() const;
         bool IsDead() const;
         bool IsInvincible() const;
-        float GetJumpBoostRemaining() const;
-        float GetJumpBoostDuration() const;
-        float GetAnvilRemaining() const;
-        float GetAnvilDuration() const;
+        StatusEffects& GetStatusEffects();
+        const StatusEffects& GetStatusEffects() const;
         void LandOn(float platformTop, bool anvilHeld = false);
         void Kill();
         void RespawnOnPlatform(float platformCenterX, float platformTop);
         /// Grants two seconds of temporary enemy immunity and blinking.
         void StartTemporaryInvincibility();
-        /// Activates a timed increase to bounce height.
-        void StartJumpBoost(float durationSeconds);
-        /// Copies the timed boost when leaving the bonus level.
-        void SetJumpBoostTimer(float remainingTime, float durationSeconds);
-        /// Activates a timed effect that suppresses automatic bounces while Space is held.
-        void StartAnvil(float durationSeconds);
-        /// Copies the timed anvil effect when leaving the bonus level.
-        void SetAnvilTimer(float remainingTime, float durationSeconds);
         /// Applies a horizontal impulse away from a colliding enemy.
         void ApplyHorizontalKnockback(float direction);
 };

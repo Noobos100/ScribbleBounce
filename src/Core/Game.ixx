@@ -10,6 +10,7 @@ import Item;
 import LevelGenerator;
 import EnemyManager;
 import BonusLevel;
+import StatusEffects;
 
 /// Coordinates gameplay, platform collisions, and the upward-following camera.
 export class Game : public ItemPickupHandler
@@ -27,7 +28,7 @@ export class Game : public ItemPickupHandler
     /// Greatest upward distance reached from the starting position, in world units.
     float maximumHeight{};
     /// Number of continues available after falling.
-    unsigned int retryCount{};
+    unsigned int retryCount{1};
     /// True after the player falls below the visible world area.
     bool isGameOver{};
     /// True while gameplay updates are suspended.

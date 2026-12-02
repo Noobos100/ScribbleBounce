@@ -8,14 +8,16 @@ export enum class ItemType
 {
     Heart,
     PurpleShoes,
-    Anvil
+    Anvil,
+    YellowStar
 };
 
 export enum class ItemEffect
 {
     GrantRetry,
     JumpBoost,
-    SuppressJump
+    SuppressJump,
+    GrantInvincibility
 };
 
 export struct ItemDefinition

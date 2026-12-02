@@ -111,12 +111,7 @@ void Game::ExitBonusLevel()
     bonusLevelActive = false;
     if (savedNormalPlayer)
     {
-        savedNormalPlayer->SetJumpBoostTimer(
-            player.GetJumpBoostRemaining(),
-            player.GetJumpBoostDuration());
-        savedNormalPlayer->SetAnvilTimer(
-            player.GetAnvilRemaining(),
-            player.GetAnvilDuration());
+        savedNormalPlayer->GetStatusEffects() = player.GetStatusEffects();
         player = *savedNormalPlayer;
     }
     savedNormalPlayer.reset();
@@ -325,6 +320,7 @@ void Game::Continue()
 
         const auto platformBounds = respawnPlatform->GetBounds();
         --retryCount;
+        player.GetStatusEffects().Clear();
         player.RespawnOnPlatform(
             platformBounds.position.x + platformBounds.size.x / 2.f,
             platformBounds.position.y);
@@ -351,12 +347,17 @@ void Game::ApplyItemEffect(
     case ItemEffect::JumpBoost:
         if (!durationSeconds)
             throw std::invalid_argument("Jump boost item requires an effect duration.");
-        player.StartJumpBoost(*durationSeconds);
+        player.GetStatusEffects().Activate(StatusEffect::JumpBoost, *durationSeconds);
         break;
     case ItemEffect::SuppressJump:
         if (!durationSeconds)
             throw std::invalid_argument("Anvil item requires an effect duration.");
-        player.StartAnvil(*durationSeconds);
+        player.GetStatusEffects().Activate(StatusEffect::Anvil, *durationSeconds);
+        break;
+    case ItemEffect::GrantInvincibility:
+        if (!durationSeconds)
+            throw std::invalid_argument("Yellow star item requires an effect duration.");
+        player.GetStatusEffects().Activate(StatusEffect::Invincibility, *durationSeconds);
         break;
     }
 }
@@ -416,23 +417,37 @@ void Game::Draw(Renderer& renderer) const
     const auto retryText = "Retry: " + std::to_string(retryCount);
     renderer.DrawText(retryText, {16.f, 16.f}, 24, {0, 0, 0});
 
-    if (player.GetJumpBoostRemaining() > 0.f)
+    const auto& statusEffects = player.GetStatusEffects();
+    if (statusEffects.IsActive(StatusEffect::JumpBoost))
     {
         renderer.RenderBar(
-            player.GetJumpBoostRemaining() / player.GetJumpBoostDuration(),
+            statusEffects.GetRemaining(StatusEffect::JumpBoost) /
+                statusEffects.GetDuration(StatusEffect::JumpBoost),
             {.red = 145, .green = 55, .blue = 210},
             "Jump Boost",
             {.x = 16.f, .y = 48.f}
         );
     }
 
-    if (player.GetAnvilRemaining() > 0.f)
+    if (statusEffects.IsActive(StatusEffect::Anvil))
     {
         renderer.RenderBar(
-            player.GetAnvilRemaining() / player.GetAnvilDuration(),
+            statusEffects.GetRemaining(StatusEffect::Anvil) /
+                statusEffects.GetDuration(StatusEffect::Anvil),
             {.red = 90, .green = 100, .blue = 110},
             "Hold Space: Anvil",
             {.x = 16.f, .y = 84.f}
+        );
+    }
+
+    if (statusEffects.IsActive(StatusEffect::Invincibility))
+    {
+        renderer.RenderBar(
+            statusEffects.GetRemaining(StatusEffect::Invincibility) /
+                statusEffects.GetDuration(StatusEffect::Invincibility),
+            {.red = 255, .green = 215, .blue = 0},
+            "Invincibility",
+            {.x = 16.f, .y = 120.f}
         );
     }
 
