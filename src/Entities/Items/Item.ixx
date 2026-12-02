@@ -58,6 +58,7 @@ public:
 
     void Draw(Renderer& renderer) const;
     void OnPickedUp(ItemPickupHandler& handler) const;
+    bool Overlaps(Rectangle otherBounds) const;
 
     Rectangle GetBounds() const;
     void SetPosition(Vector2 position);

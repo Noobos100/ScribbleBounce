@@ -28,7 +28,7 @@ export class Game : public ItemPickupHandler
     /// Greatest upward distance reached from the starting position, in world units.
     float maximumHeight{};
     /// Number of continues available after falling.
-    unsigned int retryCount{1};
+    unsigned int retryCount{};
     /// True after the player falls below the visible world area.
     bool isGameOver{};
     /// True while gameplay updates are suspended.

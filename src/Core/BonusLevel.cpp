@@ -25,7 +25,7 @@ void BonusLevel::Start(std::unique_ptr<Item> endItem)
         minimumPlatformSpacing,
         maximumPlatformSpacing
     );
-    std::uniform_real_distribution heightChangeDistribution(-140.f, 160.f);
+    std::uniform_real_distribution heightChangeDistribution(-180.f, 180.f);
     std::uniform_int_distribution directionDistribution(0, 1);
     float platformX = platforms.front().GetBounds().position.x;
     float platformTop = platforms.front().GetBounds().position.y;
@@ -92,13 +92,7 @@ std::unique_ptr<Item> BonusLevel::TryCollectItem(const Rectangle playerBounds)
     if (!endItem)
         return {};
 
-    const auto itemBounds = endItem->GetBounds();
-    const bool overlaps =
-        playerBounds.position.x < itemBounds.position.x + itemBounds.size.x &&
-        playerBounds.position.x + playerBounds.size.x > itemBounds.position.x &&
-        playerBounds.position.y < itemBounds.position.y + itemBounds.size.y &&
-        playerBounds.position.y + playerBounds.size.y > itemBounds.position.y;
-    if (!overlaps)
+    if (!endItem->Overlaps(playerBounds))
         return {};
 
     return std::exchange(endItem, {});

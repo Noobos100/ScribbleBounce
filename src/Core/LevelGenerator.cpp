@@ -246,11 +246,7 @@ std::unique_ptr<Item> LevelGenerator::TryCollectItem(const Rectangle playerBound
         items,
         [playerBounds](const auto& platformItem)
         {
-            const auto itemBounds = platformItem.second->GetBounds();
-            return playerBounds.position.x < itemBounds.position.x + itemBounds.size.x &&
-                playerBounds.position.x + playerBounds.size.x > itemBounds.position.x &&
-                playerBounds.position.y < itemBounds.position.y + itemBounds.size.y &&
-                playerBounds.position.y + playerBounds.size.y > itemBounds.position.y;
+            return platformItem.second->Overlaps(playerBounds);
         });
     if (item == items.end())
         return {};

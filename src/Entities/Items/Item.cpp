@@ -140,6 +140,14 @@ void Item::OnPickedUp(ItemPickupHandler& handler) const
     handler.ApplyItemEffect(definition.effect, definition.effectDurationSeconds);
 }
 
+bool Item::Overlaps(const Rectangle otherBounds) const
+{
+    return bounds.position.x < otherBounds.position.x + otherBounds.size.x &&
+        bounds.position.x + bounds.size.x > otherBounds.position.x &&
+        bounds.position.y < otherBounds.position.y + otherBounds.size.y &&
+        bounds.position.y + bounds.size.y > otherBounds.position.y;
+}
+
 Rectangle Item::GetBounds() const
 {
     return bounds;
