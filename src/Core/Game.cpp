@@ -49,11 +49,13 @@ void Game::ResetGame()
 void Game::DisableMovements()
 {
     movementsEnabled = false;
+    player.SetRed(true);
 }
 
 void Game::EnableMovements()
 {
     movementsEnabled = true;
+    player.SetRed(false);
 }
 
 void Game::LandOnPlatforms(
@@ -156,6 +158,7 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
             if (enemy->IsLethal())
             {
                 player.Kill();
+                DisableMovements();
             }
             else
             {

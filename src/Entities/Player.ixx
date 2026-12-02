@@ -17,6 +17,7 @@ export class Player
     float temporaryInvincibilityRemaining{};
     float invincibilityColorElapsed{};
     StatusEffects statusEffects;
+    bool isRed{};
     bool isDead{};
 
     public:
@@ -30,6 +31,7 @@ export class Player
         bool IsFalling() const;
         bool IsDead() const;
         bool IsInvincible() const;
+        void SetRed(bool red);
         StatusEffects& GetStatusEffects();
         const StatusEffects& GetStatusEffects() const;
         void LandOn(float platformTop, bool anvilHeld = false);

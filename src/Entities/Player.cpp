@@ -70,7 +70,7 @@ void Player::update(const float deltaTime, const InputState input)
         std::fmod(invincibilityColorElapsed + deltaTime, 4.f);
     statusEffects.Update(deltaTime, input.anvilHeld);
 
-    const float movement = isDead ? 0.f : input.horizontalMovement * speed;
+    const float movement = input.horizontalMovement * speed;
 
     verticalVelocity += gravity * deltaTime;
     position.x += (movement + horizontalKnockbackVelocity) * deltaTime;
@@ -106,9 +106,11 @@ void Player::Draw(Renderer& renderer) const
         return;
     }
 
-    const Color color = starInvincibility
-        ? GetInvincibilityColor(invincibilityColorElapsed)
-        : Color{0, 255, 0};
+    const Color color = isRed
+        ? Color{255, 0, 0}
+        : starInvincibility
+            ? GetInvincibilityColor(invincibilityColorElapsed)
+            : Color{0, 255, 0};
     renderer.DrawRectangle(GetBounds(), color);
 }
 
@@ -145,6 +147,11 @@ bool Player::IsInvincible() const
 {
     return temporaryInvincibilityRemaining > 0.f ||
         statusEffects.IsActive(StatusEffect::Invincibility);
+}
+
+void Player::SetRed(const bool red)
+{
+    isRed = red;
 }
 
 StatusEffects& Player::GetStatusEffects()
