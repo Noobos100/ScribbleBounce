@@ -110,8 +110,55 @@ void Player::Draw(Renderer& renderer) const
         ? Color{255, 0, 0}
         : starInvincibility
             ? GetInvincibilityColor(invincibilityColorElapsed)
-            : Color{0, 255, 0};
-    renderer.DrawRectangle(GetBounds(), color);
+            : Color{160, 160, 160};
+
+    const auto bounds = GetBounds();
+    const Color highlight{
+        static_cast<std::uint8_t>(std::min(255, color.red + 70)),
+        static_cast<std::uint8_t>(std::min(255, color.green + 70)),
+        static_cast<std::uint8_t>(std::min(255, color.blue + 70))
+    };
+    const Color shadow{
+        static_cast<std::uint8_t>(color.red * 2 / 3),
+        static_cast<std::uint8_t>(color.green * 2 / 3),
+        static_cast<std::uint8_t>(color.blue * 2 / 3)
+    };
+
+    // Pixel-art spring: top and bottom plates with a zig-zag coil between them.
+    renderer.DrawRectangle(
+        {{bounds.position.x, bounds.position.y}, {bounds.size.x, 8.f}},
+        shadow);
+    renderer.DrawRectangle(
+        {{bounds.position.x + 3.f, bounds.position.y + 2.f},
+         {bounds.size.x - 6.f, 4.f}},
+        highlight);
+    renderer.DrawRectangle(
+        {{bounds.position.x, bounds.position.y + bounds.size.y - 8.f},
+         {bounds.size.x, 8.f}},
+        shadow);
+    renderer.DrawRectangle(
+        {{bounds.position.x + 3.f, bounds.position.y + bounds.size.y - 6.f},
+         {bounds.size.x - 6.f, 4.f}},
+        highlight);
+
+    constexpr std::array<std::pair<float, float>, 5> coilRows{
+        std::pair{10.f, 8.f},
+        std::pair{16.f, 14.f},
+        std::pair{22.f, 8.f},
+        std::pair{28.f, 14.f},
+        std::pair{34.f, 8.f}
+    };
+    for (const auto& [top, inset] : coilRows)
+    {
+        renderer.DrawRectangle(
+            {{bounds.position.x + inset, bounds.position.y + top},
+             {bounds.size.x - inset * 2.f, 4.f}},
+            color);
+        renderer.DrawRectangle(
+            {{bounds.position.x + inset, bounds.position.y + top + 1.f},
+             {bounds.size.x - inset * 2.f - 4.f, 1.f}},
+            highlight);
+    }
 }
 
 Vector2 Player::GetPosition() const

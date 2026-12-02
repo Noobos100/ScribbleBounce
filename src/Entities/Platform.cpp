@@ -189,7 +189,7 @@ Platform& Platform::operator=(const Platform& other)
 
 void Platform::Draw(Renderer& renderer) const
 {
-    renderer.DrawRectangle(bounds, {80, 160, 80});
+    renderer.DrawRectangle(bounds, {6, 62, 41});
     if (door)
         door->Draw(renderer);
 }
