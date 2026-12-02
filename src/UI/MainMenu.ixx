@@ -17,6 +17,7 @@ export class MainMenu
     enum class Screen
     {
         Main,
+        Tutorial,
         Options,
         Controls
     };

@@ -2,6 +2,12 @@ module;
 
 module MainMenu;
 
+import BadBunny;
+import Bird;
+import Door;
+import Item;
+import Player;
+
 MainMenu::MainMenu(const float windowWidth, const float windowHeight)
     : windowWidth(windowWidth),
       windowHeight(windowHeight)
@@ -10,6 +16,16 @@ MainMenu::MainMenu(const float windowWidth, const float windowHeight)
 
 MainMenuAction MainMenu::Update(const InputState input)
 {
+    if (screen == Screen::Tutorial)
+    {
+        if (input.menuBackPressed || input.menuConfirmPressed)
+        {
+            screen = Screen::Main;
+            selectedOption = 1;
+        }
+        return MainMenuAction::None;
+    }
+
     if (screen == Screen::Controls)
     {
         if (input.menuBackPressed || input.menuConfirmPressed)
@@ -25,12 +41,12 @@ MainMenuAction MainMenu::Update(const InputState input)
         if (screen == Screen::Options)
         {
             screen = Screen::Main;
-            selectedOption = 0;
+            selectedOption = 2;
         }
         return MainMenuAction::None;
     }
 
-    constexpr std::array<std::string_view, 3> mainOptions{"Start", "Options", "Exit"};
+    constexpr std::array<std::string_view, 4> mainOptions{"Start", "Tutorial", "Options", "Exit"};
     constexpr std::array<std::string_view, 2> optionEntries{"Controls", "Back"};
     const auto optionCount = screen == Screen::Main
         ? mainOptions.size()
@@ -57,7 +73,7 @@ MainMenuAction MainMenu::Update(const InputState input)
         else
         {
             screen = Screen::Main;
-            selectedOption = 1;
+            selectedOption = 2;
         }
         return MainMenuAction::None;
     }
@@ -67,10 +83,14 @@ MainMenuAction MainMenu::Update(const InputState input)
     case 0:
         return MainMenuAction::Start;
     case 1:
-        screen = Screen::Options;
+        screen = Screen::Tutorial;
         selectedOption = 0;
         return MainMenuAction::None;
     case 2:
+        screen = Screen::Options;
+        selectedOption = 0;
+        return MainMenuAction::None;
+    case 3:
         return MainMenuAction::Exit;
     default:
         return MainMenuAction::None;
@@ -81,14 +101,103 @@ void MainMenu::Draw(Renderer& renderer) const
 {
     const std::string_view title = screen == Screen::Main
         ? "ScribbleBounce"
-        : screen == Screen::Options ? "Options" : "Controls";
+        : screen == Screen::Tutorial
+            ? "Tutorial"
+            : screen == Screen::Options ? "Options" : "Controls";
     const unsigned int titleSize = screen == Screen::Main ? 64 : 48;
     const auto [titleWidth, titleHeight] = renderer.MeasureText(title, titleSize);
     renderer.DrawText(
         title,
-        {(windowWidth - titleWidth) / 2.f, screen == Screen::Main ? windowHeight * 0.22f : 65.f},
+        {(windowWidth - titleWidth) / 2.f,
+         screen == Screen::Main ? windowHeight * 0.1f : screen == Screen::Tutorial ? 48.f : 65.f},
         titleSize,
         {25, 45, 70});
+
+    if (screen == Screen::Tutorial)
+    {
+        constexpr Color textColor{25, 45, 70};
+        constexpr unsigned int sectionTextSize = 25;
+
+        constexpr std::string_view playerLabel = "This is you.";
+        const auto playerLabelSize = renderer.MeasureText(playerLabel, 24);
+        constexpr float playerSpriteWidth = 40.f;
+        constexpr float playerLabelGap = 12.f;
+        const float groupWidth = playerSpriteWidth + playerLabelGap + playerLabelSize.width;
+        const float groupLeft = (windowWidth - groupWidth) / 2.f;
+
+        Player player(groupLeft * 2.f + playerSpriteWidth, 170.f);
+        player.Draw(renderer);
+        renderer.DrawText(
+            playerLabel,
+            {groupLeft + playerSpriteWidth + playerLabelGap, 131.f},
+            24,
+            textColor);
+
+        constexpr std::string_view goalText = "You must get to the top";
+        const auto [goalWidth, goalHeight] = renderer.MeasureText(goalText, sectionTextSize);
+        renderer.DrawText(
+            goalText,
+            {(windowWidth - goalWidth) / 2.f, 185.f},
+            sectionTextSize,
+            textColor);
+
+        constexpr std::string_view avoidTitle = "Things you have to avoid:";
+        const auto [avoidWidth, avoidHeight] = renderer.MeasureText(avoidTitle, sectionTextSize);
+        renderer.DrawText(
+            avoidTitle,
+            {(windowWidth - avoidWidth) / 2.f, 235.f},
+            sectionTextSize,
+            textColor);
+
+        Bird bird({285.f, 285.f}, {285.f, 285.f});
+        bird.Draw(renderer);
+        renderer.DrawText("birds", {330.f, 287.f}, 22, textColor);
+
+        BadBunny bunny({{440.f, 307.f}, {50.f, 4.f}});
+        bunny.Draw(renderer);
+        renderer.DrawText("bad bunnies", {484.f, 287.f}, 22, textColor);
+
+        constexpr std::string_view coolThingsTitle = "Cool things:";
+        const auto [coolThingsWidth, coolThingsHeight] =
+            renderer.MeasureText(coolThingsTitle, sectionTextSize);
+        renderer.DrawText(
+            coolThingsTitle,
+            {(windowWidth - coolThingsWidth) / 2.f, 355.f},
+            sectionTextSize,
+            textColor);
+        renderer.DrawText("bonuses", {125.f, 420.f}, 22, textColor);
+
+        constexpr std::array bonusTypes{
+            ItemType::Heart,
+            ItemType::PurpleShoes,
+            ItemType::Anvil,
+            ItemType::YellowStar
+        };
+        constexpr std::array bonusPositions{
+            Vector2{240.f, 420.f},
+            Vector2{285.f, 420.f},
+            Vector2{330.f, 420.f},
+            Vector2{375.f, 420.f}
+        };
+        for (std::size_t index = 0; index < bonusTypes.size(); ++index)
+        {
+            Item bonus(bonusTypes[index], bonusPositions[index]);
+            bonus.Draw(renderer);
+        }
+
+        renderer.DrawText("???:", {525.f, 420.f}, 22, textColor);
+        Door door({655.f, 434.f}, 14.f);
+        door.Draw(renderer);
+
+        constexpr std::string_view backHint = "Press Enter or Escape to go back";
+        const auto [hintWidth, hintHeight] = renderer.MeasureText(backHint, 18);
+        renderer.DrawText(
+            backHint,
+            {(windowWidth - hintWidth) / 2.f, windowHeight - hintHeight - 24.f},
+            18,
+            {55, 75, 95});
+        return;
+    }
 
     if (screen == Screen::Controls)
     {
@@ -124,7 +233,7 @@ void MainMenu::Draw(Renderer& renderer) const
         return;
     }
 
-    constexpr std::array<std::string_view, 3> mainOptions{"Start", "Options", "Exit"};
+    constexpr std::array<std::string_view, 4> mainOptions{"Start", "Tutorial", "Options", "Exit"};
     constexpr std::array<std::string_view, 2> optionEntries{"Controls", "Back"};
     const std::span<const std::string_view> menuOptions = screen == Screen::Main
         ? std::span<const std::string_view>{mainOptions}
