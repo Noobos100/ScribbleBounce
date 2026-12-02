@@ -5,6 +5,7 @@ import Game;
 import Input;
 import KeyboardInput;
 import SfmlRenderer;
+import MainMenu;
 
 int main()
 {
@@ -20,6 +21,8 @@ int main()
     window.setFramerateLimit(60);
     SfmlRenderer renderer(window);
     Game game(static_cast<float>(width), static_cast<float>(height));
+    MainMenu mainMenu(static_cast<float>(width), static_cast<float>(height));
+    bool gameStarted = false;
     KeyboardInput keyboardInput;
     InputProvider& inputProvider = keyboardInput;
 
@@ -37,19 +40,48 @@ int main()
         }
 
         const auto input = inputProvider.GetState();
-        if (input.restartPressed)
-            game.Restart();
-        else if (input.continuePressed)
-            game.Continue();
-        else if (input.pausePressed)
-            game.TogglePause();
-
         const float deltaTime = clock.restart().asSeconds();
-        game.Update(deltaTime, input);
+        if (!gameStarted)
+        {
+            switch (mainMenu.Update(input))
+            {
+            case MainMenuAction::Start:
+                gameStarted = true;
+                break;
+            case MainMenuAction::Exit:
+                window.close();
+                break;
+            case MainMenuAction::None:
+                break;
+            }
+        }
+        else
+        {
+            if (input.restartPressed)
+                game.Restart();
+            else if (input.continuePressed)
+                game.Continue();
+            else if (input.pausePressed)
+                game.TogglePause();
+
+            game.Update(deltaTime, input);
+        }
+
+        if (!window.isOpen())
+            continue;
 
         // Affichage
-        renderer.Clear(game.GetBackgroundColor());
-        game.Draw(renderer);
+        if (gameStarted)
+        {
+            renderer.Clear(game.GetBackgroundColor());
+            game.Draw(renderer);
+        }
+        else
+        {
+            renderer.Clear({135, 206, 235});
+            renderer.SetWorldCameraOffset(0.f, 0.f);
+            mainMenu.Draw(renderer);
+        }
         renderer.Display();
     }
 

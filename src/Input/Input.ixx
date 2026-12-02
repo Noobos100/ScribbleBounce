@@ -11,6 +11,10 @@ export struct InputState
     bool restartPressed{};
     bool continuePressed{};
     bool pausePressed{};
+    bool menuUpPressed{};
+    bool menuDownPressed{};
+    bool menuConfirmPressed{};
+    bool menuBackPressed{};
 };
 
 /// Interface for translating any input device into gameplay controls.
