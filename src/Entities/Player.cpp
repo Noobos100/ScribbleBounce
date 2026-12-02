@@ -27,7 +27,9 @@ namespace
             Color{0, 0, 255},
             Color{255, 0, 255}
         };
-        const float phase = std::fmod(elapsedSeconds * 12.f, static_cast<float>(colors.size()));
+        const float phase = std::fmod(
+            elapsedSeconds * 12.f,
+            static_cast<float>(colors.size()));
         const auto colorIndex = static_cast<std::size_t>(phase);
         const auto nextColorIndex = (colorIndex + 1) % colors.size();
         const float blend = phase - static_cast<float>(colorIndex);
@@ -35,9 +37,18 @@ namespace
         const auto& to = colors[nextColorIndex];
 
         return {
-            static_cast<std::uint8_t>(std::lerp(static_cast<float>(from.red), static_cast<float>(to.red), blend)),
-            static_cast<std::uint8_t>(std::lerp(static_cast<float>(from.green), static_cast<float>(to.green), blend)),
-            static_cast<std::uint8_t>(std::lerp(static_cast<float>(from.blue), static_cast<float>(to.blue), blend))
+            static_cast<std::uint8_t>(std::lerp(
+                static_cast<float>(from.red),
+                static_cast<float>(to.red),
+                blend)),
+            static_cast<std::uint8_t>(std::lerp(
+                static_cast<float>(from.green),
+                static_cast<float>(to.green),
+                blend)),
+            static_cast<std::uint8_t>(std::lerp(
+                static_cast<float>(from.blue),
+                static_cast<float>(to.blue),
+                blend))
         };
     }
 }
@@ -97,67 +108,47 @@ void Player::update(const float deltaTime, const InputState input)
  */
 void Player::Draw(Renderer& renderer) const
 {
-    const bool starInvincibility =
-        statusEffects.IsActive(StatusEffect::Invincibility);
-    if (!starInvincibility &&
+    if (!statusEffects.IsActive(StatusEffect::Invincibility) &&
         temporaryInvincibilityRemaining > 0.f &&
         static_cast<int>(temporaryInvincibilityRemaining / temporaryInvincibilityBlinkInterval) % 2 != 0)
     {
         return;
     }
 
-    const Color color = isRed
-        ? Color{255, 0, 0}
-        : starInvincibility
-            ? GetInvincibilityColor(invincibilityColorElapsed)
-            : Color{160, 160, 160};
-
     const auto bounds = GetBounds();
-    const Color highlight{
-        static_cast<std::uint8_t>(std::min(255, color.red + 70)),
-        static_cast<std::uint8_t>(std::min(255, color.green + 70)),
-        static_cast<std::uint8_t>(std::min(255, color.blue + 70))
-    };
-    const Color shadow{
-        static_cast<std::uint8_t>(color.red * 2 / 3),
-        static_cast<std::uint8_t>(color.green * 2 / 3),
-        static_cast<std::uint8_t>(color.blue * 2 / 3)
-    };
 
-    // Pixel-art spring: top and bottom plates with a zig-zag coil between them.
-    renderer.DrawRectangle(
-        {{bounds.position.x, bounds.position.y}, {bounds.size.x, 8.f}},
-        shadow);
-    renderer.DrawRectangle(
-        {{bounds.position.x + 3.f, bounds.position.y + 2.f},
-         {bounds.size.x - 6.f, 4.f}},
-        highlight);
-    renderer.DrawRectangle(
-        {{bounds.position.x, bounds.position.y + bounds.size.y - 8.f},
-         {bounds.size.x, 8.f}},
-        shadow);
-    renderer.DrawRectangle(
-        {{bounds.position.x + 3.f, bounds.position.y + bounds.size.y - 6.f},
-         {bounds.size.x - 6.f, 4.f}},
-        highlight);
-
-    constexpr std::array<std::pair<float, float>, 5> coilRows{
-        std::pair{10.f, 8.f},
-        std::pair{16.f, 14.f},
-        std::pair{22.f, 8.f},
-        std::pair{28.f, 14.f},
-        std::pair{34.f, 8.f}
+    const Vector2 faceCenter{
+        bounds.position.x + bounds.size.x / 2.f,
+        bounds.position.y + bounds.size.y / 2.f
     };
-    for (const auto& [top, inset] : coilRows)
+    const Color faceColor = statusEffects.IsActive(StatusEffect::Invincibility)
+        ? GetInvincibilityColor(invincibilityColorElapsed)
+        : Color{255, 220, 40};
+    constexpr Color featureColor{30, 31, 34};
+    renderer.DrawCircle(faceCenter, 25.f, faceColor);
+    renderer.DrawCircle({faceCenter.x - 8.f, faceCenter.y - 7.f}, 3.f, featureColor);
+    renderer.DrawCircle({faceCenter.x + 8.f, faceCenter.y - 7.f}, 3.f, featureColor);
+
+    if (isRed)
     {
-        renderer.DrawRectangle(
-            {{bounds.position.x + inset, bounds.position.y + top},
-             {bounds.size.x - inset * 2.f, 4.f}},
-            color);
-        renderer.DrawRectangle(
-            {{bounds.position.x + inset, bounds.position.y + top + 1.f},
-             {bounds.size.x - inset * 2.f - 4.f, 1.f}},
-            highlight);
+        constexpr Color tearColor{60, 190, 255};
+        renderer.DrawCircle({faceCenter.x - 11.f, faceCenter.y + 1.f}, 2.5f, tearColor);
+        renderer.DrawCircle({faceCenter.x - 12.f, faceCenter.y + 5.f}, 2.f, tearColor);
+        renderer.DrawCircle({faceCenter.x + 11.f, faceCenter.y + 1.f}, 2.5f, tearColor);
+        renderer.DrawCircle({faceCenter.x + 12.f, faceCenter.y + 5.f}, 2.f, tearColor);
+    }
+
+    constexpr int mouthSamples = 24;
+    for (int sample = 0; sample <= mouthSamples; ++sample)
+    {
+        const float curvePosition =
+            static_cast<float>(sample) / static_cast<float>(mouthSamples) * 2.f - 1.f;
+        const float curve = 6.f * curvePosition * curvePosition;
+        const float mouthY = isRed ? 3.f + curve : 9.f - curve;
+        renderer.DrawCircle(
+            {faceCenter.x + curvePosition * 12.f, faceCenter.y + mouthY},
+            1.5f,
+            featureColor);
     }
 }
 
@@ -169,6 +160,11 @@ Vector2 Player::GetPosition() const
 Rectangle Player::GetBounds() const
 {
     return {position, size};
+}
+
+void Player::SetRed(const bool red)
+{
+    isRed = red;
 }
 
 void Player::SetHorizontalMovementBounds(
@@ -194,11 +190,6 @@ bool Player::IsInvincible() const
 {
     return temporaryInvincibilityRemaining > 0.f ||
         statusEffects.IsActive(StatusEffect::Invincibility);
-}
-
-void Player::SetRed(const bool red)
-{
-    isRed = red;
 }
 
 StatusEffects& Player::GetStatusEffects()

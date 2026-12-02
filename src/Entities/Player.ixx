@@ -28,10 +28,10 @@ export class Player
         Vector2 GetPosition() const;
         Rectangle GetBounds() const;
         void SetHorizontalMovementBounds(float minimumX, float maximumX);
+        void SetRed(bool red);
         bool IsFalling() const;
         bool IsDead() const;
         bool IsInvincible() const;
-        void SetRed(bool red);
         StatusEffects& GetStatusEffects();
         const StatusEffects& GetStatusEffects() const;
         void LandOn(float platformTop, bool anvilHeld = false);

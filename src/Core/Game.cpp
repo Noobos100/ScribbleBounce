@@ -56,7 +56,8 @@ void DrawBeanstalkBackground(
 void DrawRainbowBackground(
     Renderer& renderer,
     const float windowWidth,
-    const float windowHeight)
+    const float windowHeight,
+    const float horizontalCameraOffset)
 {
     constexpr Color skyColor{82, 59, 114};
     constexpr Color rainbowColors[]{
@@ -70,20 +71,31 @@ void DrawRainbowBackground(
     };
     constexpr float bandThickness = 30.f;
     const float outerRadius = windowWidth * 0.68f;
-    const Vector2 center{windowWidth / 2.f, windowHeight + 40.f};
+    const float spacing = windowWidth;
+    const float firstCenterX =
+        std::floor((horizontalCameraOffset - outerRadius - spacing / 2.f) / spacing) *
+            spacing +
+        spacing / 2.f;
 
-    for (std::size_t index = 0; index < std::size(rainbowColors); ++index)
+    for (float centerX = firstCenterX;
+         centerX < horizontalCameraOffset + windowWidth + outerRadius;
+         centerX += spacing)
     {
+        const Vector2 center{centerX, windowHeight + 40.f};
+
+        for (std::size_t index = 0; index < std::size(rainbowColors); ++index)
+        {
+            renderer.DrawCircle(
+                center,
+                outerRadius - static_cast<float>(index) * bandThickness,
+                rainbowColors[index]);
+        }
+
         renderer.DrawCircle(
             center,
-            outerRadius - static_cast<float>(index) * bandThickness,
-            rainbowColors[index]);
+            outerRadius - static_cast<float>(std::size(rainbowColors)) * bandThickness,
+            skyColor);
     }
-
-    renderer.DrawCircle(
-        center,
-        outerRadius - static_cast<float>(std::size(rainbowColors)) * bandThickness,
-        skyColor);
 }
 }
 
@@ -492,7 +504,11 @@ void Game::Draw(Renderer& renderer) const
 
     if (bonusLevelActive)
     {
-        DrawRainbowBackground(renderer, windowWidth, windowHeight);
+        DrawRainbowBackground(
+            renderer,
+            windowWidth,
+            windowHeight,
+            horizontalCameraOffset);
         bonusLevel.Draw(renderer);
     }
     else
