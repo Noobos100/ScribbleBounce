@@ -3,6 +3,7 @@ export module Game;
 
 import std;
 import Renderer;
+import Input;
 import Platform;
 import Player;
 import Item;
@@ -50,13 +51,22 @@ export class Game : public ItemPickupHandler
     void LandOnPlatforms(
         Rectangle previousBounds,
         Rectangle currentBounds,
-        const std::vector<Platform>& platforms);
+        const std::vector<Platform>& platforms,
+        bool anvilHeld);
     bool TouchesDoor(Rectangle playerBounds) const;
     void EnterBonusLevel();
     void ExitBonusLevel();
     void HandleEnemyCollisions(Rectangle playerBounds);
-    void UpdateBonusLevel(float deltaTime, Rectangle previousBounds, Rectangle currentBounds);
-    void UpdateNormalLevel(float deltaTime, Rectangle previousBounds, Rectangle currentBounds);
+    void UpdateBonusLevel(
+        float deltaTime,
+        Rectangle previousBounds,
+        Rectangle currentBounds,
+        bool anvilHeld);
+    void UpdateNormalLevel(
+        float deltaTime,
+        Rectangle previousBounds,
+        Rectangle currentBounds,
+        bool anvilHeld);
 
 public:
     /**
@@ -75,7 +85,7 @@ public:
 
     /// Updates gameplay until the player falls below the visible area.
     /// @param deltaTime Elapsed time in seconds since the previous update.
-    void Update(float deltaTime);
+    void Update(float deltaTime, InputState input = {});
 
     /// Starts a new run with a reset score after game over.
     void Restart();

@@ -1,8 +1,9 @@
 
 #include <SFML/Graphics.hpp>
-#include <SFML/Window/Keyboard.hpp>
 import std;
 import Game;
+import Input;
+import KeyboardInput;
 import SfmlRenderer;
 
 int main()
@@ -19,6 +20,8 @@ int main()
     window.setFramerateLimit(60);
     SfmlRenderer renderer(window);
     Game game(static_cast<float>(width), static_cast<float>(height));
+    KeyboardInput keyboardInput;
+    InputProvider& inputProvider = keyboardInput;
 
     sf::Clock clock;
 
@@ -30,19 +33,19 @@ int main()
             if (event->is<sf::Event::Closed>())
                 window.close();
 
-            if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>())
-            {
-                if (keyPressed->code == sf::Keyboard::Key::R)
-                    game.Restart();
-                else if (keyPressed->code == sf::Keyboard::Key::C)
-                    game.Continue();
-                else if (keyPressed->code == sf::Keyboard::Key::P)
-                    game.TogglePause();
-            }
+            keyboardInput.ProcessEvent(*event);
         }
 
+        const auto input = inputProvider.GetState();
+        if (input.restartPressed)
+            game.Restart();
+        else if (input.continuePressed)
+            game.Continue();
+        else if (input.pausePressed)
+            game.TogglePause();
+
         const float deltaTime = clock.restart().asSeconds();
-        game.Update(deltaTime);
+        game.Update(deltaTime, input);
 
         // Affichage
         renderer.Clear(game.GetBackgroundColor());

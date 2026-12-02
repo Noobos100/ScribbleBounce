@@ -2,6 +2,7 @@ module;
 export module Player;
 
 import Renderer;
+import Input;
 
 export class Player
 {
@@ -22,7 +23,7 @@ export class Player
     public:
         Player(float windowWidth, float startPlatformTop);
 
-        void update(float deltaTime);
+        void update(float deltaTime, InputState input = {});
         void Draw(Renderer& renderer) const;
         Vector2 GetPosition() const;
         Rectangle GetBounds() const;
@@ -34,7 +35,7 @@ export class Player
         float GetJumpBoostDuration() const;
         float GetAnvilRemaining() const;
         float GetAnvilDuration() const;
-        void LandOn(float platformTop);
+        void LandOn(float platformTop, bool anvilHeld = false);
         void Kill();
         void RespawnOnPlatform(float platformCenterX, float platformTop);
         /// Grants two seconds of temporary enemy immunity and blinking.

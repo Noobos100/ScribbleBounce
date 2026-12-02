@@ -1,6 +1,5 @@
 module;
 #include <SFML/Graphics.hpp>
-#include <SFML/Window/Keyboard.hpp>
 
 module Player;
 
@@ -39,24 +38,15 @@ Player::Player(const float windowWidth, const float startPlatformTop)
 /**
  * @param deltaTime Temps écoulé depuis la mise à jour précédente, en secondes.
  */
-void Player::update(const float deltaTime)
+void Player::update(const float deltaTime, const InputState input)
 {
     temporaryInvincibilityRemaining =
         std::max(0.f, temporaryInvincibilityRemaining - deltaTime);
     jumpBoostRemaining = std::max(0.f, jumpBoostRemaining - deltaTime);
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+    if (input.anvilHeld)
         anvilRemaining = std::max(0.f, anvilRemaining - deltaTime);
 
-    float movement = 0.f;
-
-    if (!isDead)
-    {
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
-            movement -= speed;
-
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right))
-            movement += speed;
-    }
+    const float movement = isDead ? 0.f : input.horizontalMovement * speed;
 
     verticalVelocity += gravity * deltaTime;
     position.x += (movement + horizontalKnockbackVelocity) * deltaTime;
@@ -150,11 +140,10 @@ float Player::GetAnvilDuration() const
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
  */
-void Player::LandOn(const float platformTop)
+void Player::LandOn(const float platformTop, const bool anvilHeld)
 {
     position.y = platformTop - size.y;
-    if (anvilRemaining > 0.f &&
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+    if (anvilRemaining > 0.f && anvilHeld)
     {
         verticalVelocity = 0.f;
         return;

@@ -48,7 +48,8 @@ void Game::ResetGame()
 void Game::LandOnPlatforms(
     const Rectangle previousBounds,
     const Rectangle currentBounds,
-    const std::vector<Platform>& platforms)
+    const std::vector<Platform>& platforms,
+    const bool anvilHeld)
 {
     if (player.IsDead() || !player.IsFalling())
         return;
@@ -70,7 +71,7 @@ void Game::LandOnPlatforms(
 
         if (overlapsHorizontally && crossesPlatformTop)
         {
-            player.LandOn(platformBounds.position.y);
+            player.LandOn(platformBounds.position.y, anvilHeld);
             break;
         }
     }
@@ -161,32 +162,33 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 /**
  * Advances gameplay and manages the shared player movement for either level.
  */
-void Game::Update(const float deltaTime)
+void Game::Update(const float deltaTime, const InputState input)
 {
     if (isGameOver || isPaused)
         return;
 
     const auto previousBounds = player.GetBounds();
-    player.update(deltaTime);
+    player.update(deltaTime, input);
     const auto currentBounds = player.GetBounds();
 
     if (bonusLevelActive)
     {
-        UpdateBonusLevel(deltaTime, previousBounds, currentBounds);
+        UpdateBonusLevel(deltaTime, previousBounds, currentBounds, input.anvilHeld);
         return;
     }
 
-    UpdateNormalLevel(deltaTime, previousBounds, currentBounds);
+    UpdateNormalLevel(deltaTime, previousBounds, currentBounds, input.anvilHeld);
 }
 
 void Game::UpdateBonusLevel(
     const float deltaTime,
     const Rectangle previousBounds,
-    const Rectangle currentBounds)
+    const Rectangle currentBounds,
+    const bool anvilHeld)
 {
     bonusAnnouncementElapsed += deltaTime;
     bonusLevel.Update(deltaTime);
-    LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms());
+    LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms(), anvilHeld);
     if (const auto item = bonusLevel.TryCollectItem(player.GetBounds()))
         item->OnPickedUp(*this);
 
@@ -208,7 +210,8 @@ void Game::UpdateBonusLevel(
 void Game::UpdateNormalLevel(
     const float deltaTime,
     const Rectangle previousBounds,
-    const Rectangle currentBounds)
+    const Rectangle currentBounds,
+    const bool anvilHeld)
 {
     if (mustLeaveDoor && !TouchesDoor(player.GetBounds()))
         mustLeaveDoor = false;
@@ -233,7 +236,7 @@ void Game::UpdateNormalLevel(
         levelGenerator.EnableMovingPlatforms();
     }
     levelGenerator.Update(deltaTime);
-    LandOnPlatforms(previousBounds, currentBounds, levelGenerator.GetPlatforms());
+    LandOnPlatforms(previousBounds, currentBounds, levelGenerator.GetPlatforms(), anvilHeld);
     if (const auto item = levelGenerator.TryCollectItem(player.GetBounds()))
         item->OnPickedUp(*this);
 
