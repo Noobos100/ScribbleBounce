@@ -45,17 +45,7 @@ void LevelGenerator::TrySpawnItemOnPlatform(const std::size_t platformIndex)
         return;
     }
 
-    const auto itemDefinitions = GetItemDefinitions();
-    std::vector<double> weights;
-    weights.reserve(itemDefinitions.size());
-    for (const auto& definition : itemDefinitions)
-        weights.push_back(definition.rarityCoefficient);
-
-    std::discrete_distribution<std::size_t> itemDistribution(
-        weights.begin(),
-        weights.end());
-    const auto& definition = itemDefinitions[itemDistribution(randomEngine)];
-    auto item = std::make_unique<Item>(definition.type, Vector2{});
+    auto item = Item::CreateRandom(randomEngine, Vector2{});
     const auto platformBounds = platforms[platformIndex].GetBounds();
     const auto itemSize = item->GetBounds().size;
     item->SetPosition({

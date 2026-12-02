@@ -43,22 +43,26 @@ void BadBunny::Update(const float deltaTime)
 void BadBunny::Draw(Renderer& renderer) const
 {
     constexpr Color black{0, 0, 0};
-    renderer.DrawRectangle(
-        {{bounds.position.x, bounds.position.y + 4.f}, {badBunnyWidth, badBunnyWidth}},
-        black);
+    constexpr Color red{220, 30, 40};
+    constexpr Color white{255, 255, 255};
+    const float x = bounds.position.x;
+    const float y = bounds.position.y;
 
-    const float leftEarX = direction > 0.f
-        ? bounds.position.x + 2.f
-        : bounds.position.x + 10.f;
-    const float rightEarX = direction > 0.f
-        ? bounds.position.x + 10.f
-        : bounds.position.x + 2.f;
-    renderer.DrawRectangle(
-        {{leftEarX, bounds.position.y}, {5.f, 7.f}},
-        black);
-    renderer.DrawRectangle(
-        {{rightEarX, bounds.position.y}, {5.f, 7.f}},
-        black);
+    renderer.DrawRectangle({{x, y + 4.f}, {badBunnyWidth, badBunnyWidth}}, black);
+
+    renderer.DrawRectangle({{x + 3.f, y}, {3.f, 1.f}}, black);
+    renderer.DrawRectangle({{x + 2.f, y + 1.f}, {5.f, 1.f}}, black);
+    renderer.DrawRectangle({{x + 1.f, y + 2.f}, {7.f, 2.f}}, black);
+    renderer.DrawRectangle({{x + 12.f, y}, {3.f, 1.f}}, black);
+    renderer.DrawRectangle({{x + 11.f, y + 1.f}, {5.f, 1.f}}, black);
+    renderer.DrawRectangle({{x + 10.f, y + 2.f}, {7.f, 2.f}}, black);
+
+    renderer.DrawCircle({x + 5.f, y + 9.f}, 2.f, red);
+    renderer.DrawCircle({x + 13.f, y + 9.f}, 2.f, red);
+
+    renderer.DrawRectangle({{x + 4.f, y + 14.f}, {3.f, 2.f}}, white);
+    renderer.DrawRectangle({{x + 7.f, y + 16.f}, {4.f, 2.f}}, white);
+    renderer.DrawRectangle({{x + 11.f, y + 14.f}, {3.f, 2.f}}, white);
 }
 
 Rectangle BadBunny::GetBounds() const
