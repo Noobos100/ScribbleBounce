@@ -21,6 +21,7 @@ public:
 export class Platform
 {
     Rectangle bounds;
+    Rectangle previousBounds;
     std::unique_ptr<PlatformMovement> movement;
     std::optional<Door> door;
 
@@ -34,6 +35,7 @@ public:
 
     void Draw(Renderer& renderer) const;
     Rectangle GetBounds() const;
+    Rectangle GetPreviousBounds() const;
     bool IsHorizontalMovementEligible() const;
     bool IsMoving() const;
     void AddDoor();

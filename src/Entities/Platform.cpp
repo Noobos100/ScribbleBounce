@@ -150,7 +150,8 @@ void PlatformMovement::StartVerticalMovement(
 }
 
 Platform::Platform(const float x, const float y, const float width, const float height)
-    : bounds{{x, y}, {width, height}}
+    : bounds{{x, y}, {width, height}},
+      previousBounds(bounds)
 {
 }
 
@@ -168,6 +169,7 @@ Platform::Platform(
 
 Platform::Platform(const Platform& other)
     : bounds(other.bounds),
+      previousBounds(other.previousBounds),
       movement(other.movement ? other.movement->Clone() : nullptr),
       door(other.door)
 {
@@ -179,6 +181,7 @@ Platform& Platform::operator=(const Platform& other)
         return *this;
 
     bounds = other.bounds;
+    previousBounds = other.previousBounds;
     movement = other.movement ? other.movement->Clone() : nullptr;
     door = other.door;
     return *this;
@@ -194,6 +197,11 @@ void Platform::Draw(Renderer& renderer) const
 Rectangle Platform::GetBounds() const
 {
     return bounds;
+}
+
+Rectangle Platform::GetPreviousBounds() const
+{
+    return previousBounds;
 }
 
 bool Platform::IsHorizontalMovementEligible() const
@@ -248,6 +256,7 @@ void Platform::StartVerticalMovement(
 
 void Platform::Update(const float deltaTime)
 {
+    previousBounds = bounds;
     if (movement)
         movement->Update(bounds, door, deltaTime);
 }

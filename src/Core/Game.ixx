@@ -55,6 +55,8 @@ export class Game : public ItemPickupHandler
     void EnterBonusLevel();
     void ExitBonusLevel();
     void HandleEnemyCollisions(Rectangle playerBounds);
+    void UpdateBonusLevel(float deltaTime, Rectangle previousBounds, Rectangle currentBounds);
+    void UpdateNormalLevel(float deltaTime, Rectangle previousBounds, Rectangle currentBounds);
 
 public:
     /**

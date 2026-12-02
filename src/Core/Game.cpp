@@ -57,6 +57,7 @@ void Game::LandOnPlatforms(
     const float currentBottom = currentBounds.position.y + currentBounds.size.y;
     for (const auto& platform : platforms)
     {
+        const auto previousPlatformBounds = platform.GetPreviousBounds();
         const auto platformBounds = platform.GetBounds();
         const float platformRight = platformBounds.position.x + platformBounds.size.x;
         const float playerRight = currentBounds.position.x + currentBounds.size.x;
@@ -64,7 +65,7 @@ void Game::LandOnPlatforms(
             currentBounds.position.x < platformRight &&
             playerRight > platformBounds.position.x;
         const bool crossesPlatformTop =
-            previousBottom <= platformBounds.position.y &&
+            previousBottom <= previousPlatformBounds.position.y &&
             currentBottom >= platformBounds.position.y;
 
         if (overlapsHorizontally && crossesPlatformTop)
@@ -158,9 +159,7 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 }
 
 /**
- * @copydoc Game::Update(float)
- * @details The camera offset is raised when the player's top reaches the upper 35 percent
- *          of the window. Keeping the largest offset prevents the view from moving down.
+ * Advances gameplay and manages the shared player movement for either level.
  */
 void Game::Update(const float deltaTime)
 {
@@ -173,26 +172,44 @@ void Game::Update(const float deltaTime)
 
     if (bonusLevelActive)
     {
-        bonusAnnouncementElapsed += deltaTime;
-        LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms());
-        bonusLevel.Update(deltaTime);
-        if (const auto item = bonusLevel.TryCollectItem(player.GetBounds()))
-            item->OnPickedUp(*this);
-
-        if (player.GetBounds().position.y > windowHeight)
-        {
-            ExitBonusLevel();
-            return;
-        }
-
-        horizontalCameraOffset = std::max(
-            horizontalCameraOffset,
-            player.GetBounds().position.x - windowWidth * 0.6f);
+        UpdateBonusLevel(deltaTime, previousBounds, currentBounds);
         return;
     }
 
-    LandOnPlatforms(previousBounds, currentBounds, levelGenerator.GetPlatforms());
+    UpdateNormalLevel(deltaTime, previousBounds, currentBounds);
+}
 
+void Game::UpdateBonusLevel(
+    const float deltaTime,
+    const Rectangle previousBounds,
+    const Rectangle currentBounds)
+{
+    bonusAnnouncementElapsed += deltaTime;
+    bonusLevel.Update(deltaTime);
+    LandOnPlatforms(previousBounds, currentBounds, bonusLevel.GetPlatforms());
+    if (const auto item = bonusLevel.TryCollectItem(player.GetBounds()))
+        item->OnPickedUp(*this);
+
+    if (player.GetBounds().position.y > windowHeight)
+    {
+        ExitBonusLevel();
+        return;
+    }
+
+    horizontalCameraOffset = std::max(
+        horizontalCameraOffset,
+        player.GetBounds().position.x - windowWidth * 0.6f);
+}
+
+/**
+ * @details Raises the camera when the player's top reaches the upper 35 percent of the
+ *          window. Keeping the largest offset prevents the view from moving down.
+ */
+void Game::UpdateNormalLevel(
+    const float deltaTime,
+    const Rectangle previousBounds,
+    const Rectangle currentBounds)
+{
     if (mustLeaveDoor && !TouchesDoor(player.GetBounds()))
         mustLeaveDoor = false;
 
@@ -216,6 +233,7 @@ void Game::Update(const float deltaTime)
         levelGenerator.EnableMovingPlatforms();
     }
     levelGenerator.Update(deltaTime);
+    LandOnPlatforms(previousBounds, currentBounds, levelGenerator.GetPlatforms());
     if (const auto item = levelGenerator.TryCollectItem(player.GetBounds()))
         item->OnPickedUp(*this);
 
