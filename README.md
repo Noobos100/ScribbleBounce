@@ -23,14 +23,20 @@ automatically during configuration.
 
 | Key | Action |
 | --- | --- |
-| Left / Right | Move |
-| Space (hold) | Use the anvil effect while it is active |
-| Up / Down | Navigate menu and game-over options |
-| Enter | Confirm a menu or game-over selection |
-| Escape | Go back |
-| Backspace | Delete a character from the game-over name |
+| Left / Right | Move (defaults) |
+| Space (hold) | Use the anvil effect while it is active (default) |
+| Up / Down | Navigate menu and game-over options (defaults) |
+| Enter | Confirm a menu or game-over selection (default) |
+| Escape | Go back (default) |
+| Backspace | Delete a character from the game-over name (default) |
 | Text input | Enter a name of up to 20 characters after game over |
-| P | Pause or resume |
+| P | Pause or resume (default) |
+
+Change keyboard bindings from **Options > Controls**: select an action, press
+the current confirm key, then press the key to assign. Duplicate bindings are
+rejected. Bindings are saved in `controls.cfg` in the process working
+directory; if the file is absent, the defaults above are used. Letters, digits,
+Space, Enter, Escape, Backspace, Tab, and the arrow keys can be assigned.
 
 Saved scores are appended to `scores.csv` in the process working directory as
 `name,score` rows.

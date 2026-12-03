@@ -11,9 +11,13 @@ import Player;
 MainMenu::MainMenu(
     const float windowWidth,
     const float windowHeight,
-    const IScoreStorage& scoreStorage)
+    const IScoreStorage& scoreStorage,
+    ControlBindings& bindings,
+    std::string controlsMessage)
     : windowWidth(windowWidth),
-      windowHeight(windowHeight)
+      windowHeight(windowHeight),
+      bindings(&bindings),
+      controlsMessage(std::move(controlsMessage))
 {
     if (auto result = scoreStorage.LoadScores(); result)
         scores = std::move(*result);
@@ -45,10 +49,49 @@ MainMenuAction MainMenu::Update(const InputState& input)
 
     if (screen == Screen::Controls)
     {
-        if (input.menuBackPressed || input.menuConfirmPressed)
+        if (rebindAction)
+        {
+            if (input.keyPressed)
+            {
+                if (!bindings->TrySet(*rebindAction, *input.keyPressed))
+                {
+                    controlsMessage = "That key is already assigned.";
+                }
+                else if (const auto result = bindings->Save(); !result)
+                {
+                    controlsMessage = result.error();
+                }
+                else
+                {
+                    controlsMessage = "Bindings saved to controls.cfg.";
+                }
+                rebindAction.reset();
+            }
+            return MainMenuAction::None;
+        }
+
+        if (input.menuBackPressed)
         {
             screen = Screen::Options;
             selectedOption = 0;
+            return MainMenuAction::None;
+        }
+
+        if (input.menuUpPressed != input.menuDownPressed)
+        {
+            if (input.menuUpPressed)
+                selectedOption = selectedOption == 0
+                    ? ControlBindings::Actions.size() - 1
+                    : selectedOption - 1;
+            else
+                selectedOption = (selectedOption + 1) % ControlBindings::Actions.size();
+        }
+
+        if (input.menuConfirmPressed)
+        {
+            rebindAction = ControlBindings::Actions[selectedOption];
+            controlsMessage = "Press a key to bind " +
+                std::string{bindings->GetActionName(*rebindAction)} + ".";
         }
         return MainMenuAction::None;
     }
@@ -226,29 +269,48 @@ void MainMenu::Draw(Renderer& renderer) const
 
     if (screen == Screen::Controls)
     {
-        constexpr std::array<std::pair<std::string_view, std::string_view>, 7> controls{{
-            {"Left / Right", "Move horizontally"},
-            {"Space (hold)", "Use anvil while active"},
-            {"P", "Pause / resume"},
-            {"Backspace", "Delete name character"},
-            {"Up / Down", "Navigate menus and game-over options"},
-            {"Enter", "Select / confirm"},
-            {"Escape", "Go back"}
+        constexpr std::array<std::pair<ControlAction, std::string_view>, 9> controls{{
+            {ControlAction::MoveLeft, "Move left"},
+            {ControlAction::MoveRight, "Move right"},
+            {ControlAction::UseAnvil, "Use anvil (hold)"},
+            {ControlAction::Pause, "Pause / resume"},
+            {ControlAction::MenuUp, "Navigate up"},
+            {ControlAction::MenuDown, "Navigate down"},
+            {ControlAction::Confirm, "Select / confirm"},
+            {ControlAction::Back, "Go back"},
+            {ControlAction::Backspace, "Delete name character"}
         }};
+        constexpr float markerX = 88.f;
         constexpr float keyColumnX = 120.f;
-        constexpr float actionColumnX = 350.f;
-        constexpr float firstRowY = 165.f;
-        constexpr float rowSpacing = 42.f;
-        constexpr unsigned int textSize = 22;
+        constexpr float actionColumnX = 330.f;
+        constexpr float firstRowY = 135.f;
+        constexpr float rowSpacing = 36.f;
+        constexpr unsigned int textSize = 20;
 
         for (std::size_t index = 0; index < controls.size(); ++index)
         {
             const float rowY = firstRowY + index * rowSpacing;
-            renderer.DrawText(controls[index].first, {keyColumnX, rowY}, textSize, {25, 45, 70});
-            renderer.DrawText(controls[index].second, {actionColumnX, rowY}, textSize, {25, 45, 70});
+            const auto [action, label] = controls[index];
+            const bool isSelected = index == selectedOption;
+            const Color textColor = isSelected ? Color{20, 85, 145} : Color{25, 45, 70};
+            if (isSelected)
+                renderer.DrawText(">", {markerX, rowY}, textSize, textColor);
+
+            const std::string bindingText = rebindAction == action
+                ? "Press a key..."
+                : std::string{bindings->GetKeyName(bindings->Get(action))};
+            renderer.DrawText(bindingText, {keyColumnX, rowY}, textSize, textColor);
+            renderer.DrawText(label, {actionColumnX, rowY}, textSize, textColor);
         }
 
-        constexpr std::string_view backHint = "Press Enter or Escape to go back";
+        if (!controlsMessage.empty())
+            renderer.DrawText(controlsMessage, {keyColumnX, 475.f}, 17, {145, 55, 35});
+
+        const std::string backHint =
+            "Press " + std::string{bindings->GetKeyName(bindings->Get(ControlAction::Confirm))} +
+            " to rebind; " +
+            std::string{bindings->GetKeyName(bindings->Get(ControlAction::Back))} +
+            " to return";
         const auto [hintWidth, hintHeight] = renderer.MeasureText(backHint, 18);
         renderer.DrawText(
             backHint,

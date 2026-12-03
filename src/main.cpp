@@ -5,6 +5,7 @@ import Backdrop;
 import Game;
 import Input;
 import KeyboardInput;
+import ControlBindings;
 import SfmlRenderer;
 import MainMenu;
 import ScoreStorage;
@@ -23,13 +24,19 @@ int main()
     window.setFramerateLimit(60);
     SfmlRenderer renderer(window);
     ScoreStorage scoreStorage;
+    ControlBindings controlBindings;
+    std::string controlsLoadError;
+    if (const auto result = controlBindings.Load(); !result)
+        controlsLoadError = result.error();
     Game game(static_cast<float>(width), static_cast<float>(height), scoreStorage);
     MainMenu mainMenu(
         static_cast<float>(width),
         static_cast<float>(height),
-        scoreStorage);
+        scoreStorage,
+        controlBindings,
+        controlsLoadError);
     bool gameStarted = false;
-    KeyboardInput keyboardInput;
+    KeyboardInput keyboardInput(controlBindings);
     InputProvider& inputProvider = keyboardInput;
 
     sf::Clock clock;
@@ -72,7 +79,9 @@ int main()
                 mainMenu = MainMenu(
                     static_cast<float>(width),
                     static_cast<float>(height),
-                    scoreStorage);
+                    scoreStorage,
+                    controlBindings,
+                    controlsLoadError);
             }
         }
 
