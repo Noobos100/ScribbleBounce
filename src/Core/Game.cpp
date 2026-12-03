@@ -491,8 +491,11 @@ void Game::Draw(Renderer& renderer) const
             {255, 230, 80});
     }
 
-    const auto retryText = "Retry: " + std::to_string(retryCount);
-    renderer.DrawText(retryText, {16.f, 16.f}, 24, {0, 0, 0});
+    for (std::size_t retry = 0; retry < retryCount; ++retry)
+    {
+        Item heart{ItemType::Heart, {16.f + static_cast<float>(retry) * 24.f, 16.f}};
+        heart.Draw(renderer);
+    }
 
     const auto& statusEffects = player.GetStatusEffects();
     if (statusEffects.IsActive(StatusEffect::JumpBoost))
