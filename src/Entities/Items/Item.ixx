@@ -9,7 +9,8 @@ export enum class ItemType
     Heart,
     PurpleShoes,
     Anvil,
-    YellowStar
+    YellowStar,
+    FourLeafClover
 };
 
 export enum class ItemEffect
@@ -17,7 +18,8 @@ export enum class ItemEffect
     GrantRetry,
     JumpBoost,
     SuppressJump,
-    GrantInvincibility
+    GrantInvincibility,
+    IncreaseLuck
 };
 
 export struct ItemDefinition
@@ -54,7 +56,8 @@ public:
 
     static std::unique_ptr<Item> CreateRandom(
         std::mt19937& randomEngine,
-        Vector2 position);
+        Vector2 position,
+        float luck = 0.f);
 
     void Draw(Renderer& renderer) const;
     void OnPickedUp(ItemPickupHandler& handler) const;

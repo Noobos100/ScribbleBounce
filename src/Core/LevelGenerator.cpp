@@ -27,7 +27,7 @@ void LevelGenerator::Reset()
     generationAnchorY = startPlatformTop;
     movingPlatformsEnabled = false;
     ScheduleNextItem();
-    TrySpawnItemOnPlatform(0);
+    TrySpawnItemOnPlatform(0, 0.f);
 }
 
 void LevelGenerator::ScheduleNextItem()
@@ -37,7 +37,9 @@ void LevelGenerator::ScheduleNextItem()
     platformsUntilNextItem = intervalDistribution(randomEngine);
 }
 
-void LevelGenerator::TrySpawnItemOnPlatform(const std::size_t platformIndex)
+void LevelGenerator::TrySpawnItemOnPlatform(
+    const std::size_t platformIndex,
+    const float luck)
 {
     if (platformsUntilNextItem > 1)
     {
@@ -45,7 +47,7 @@ void LevelGenerator::TrySpawnItemOnPlatform(const std::size_t platformIndex)
         return;
     }
 
-    auto item = Item::CreateRandom(randomEngine, Vector2{});
+    auto item = Item::CreateRandom(randomEngine, Vector2{}, luck);
     const auto platformBounds = platforms[platformIndex].GetBounds();
     const auto itemSize = item->GetBounds().size;
     item->SetPosition({
@@ -86,7 +88,10 @@ void LevelGenerator::StartMovingPlatform(Platform& platform)
     platform.StartHorizontalMovement(minimumX, maximumX, direction * movementSpeed);
 }
 
-void LevelGenerator::Generate(const float cameraOffset, const float currentHeight)
+void LevelGenerator::Generate(
+    const float cameraOffset,
+    const float currentHeight,
+    const float luck)
 {
     const float generationLimit = windowHeight * 0.35f - cameraOffset - 120.f;
     std::bernoulli_distribution shouldMove(0.5);
@@ -142,7 +147,7 @@ void LevelGenerator::Generate(const float cameraOffset, const float currentHeigh
         }
 
         platforms.emplace_back(pathPlatformX, platformY, platformWidth, 16.f, true);
-        TrySpawnItemOnPlatform(platforms.size() - 1);
+        TrySpawnItemOnPlatform(platforms.size() - 1, luck);
         if (movingPlatformsEnabled && shouldMove(randomEngine))
             StartMovingPlatform(platforms.back());
         std::vector rowPlatformIndices{platforms.size() - 1};
@@ -178,7 +183,7 @@ void LevelGenerator::Generate(const float cameraOffset, const float currentHeigh
             if (extraPlatformX)
             {
                 platforms.emplace_back(*extraPlatformX, platformY, platformWidth, 16.f, true);
-                TrySpawnItemOnPlatform(platforms.size() - 1);
+                TrySpawnItemOnPlatform(platforms.size() - 1, luck);
                 if (movingPlatformsEnabled && shouldMove(randomEngine))
                     StartMovingPlatform(platforms.back());
                 rowPlatformXs.push_back(*extraPlatformX);

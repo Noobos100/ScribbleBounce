@@ -21,7 +21,7 @@ export class LevelGenerator
 
     void StartMovingPlatform(Platform& platform);
     void ScheduleNextItem();
-    void TrySpawnItemOnPlatform(std::size_t platformIndex);
+    void TrySpawnItemOnPlatform(std::size_t platformIndex, float luck);
 
 public:
     LevelGenerator(float windowWidth, float windowHeight);
@@ -33,7 +33,7 @@ public:
     bool RemoveTouchedDoor(Rectangle playerBounds);
 
     /// Generates reachable platform rows above the camera's generation limit.
-    void Generate(float cameraOffset, float currentHeight);
+    void Generate(float cameraOffset, float currentHeight, float luck);
 
     /// Enables horizontal movement for a subset of optional platforms.
     void EnableMovingPlatforms();

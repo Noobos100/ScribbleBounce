@@ -13,7 +13,7 @@ automatically during configuration.
 - Moving platforms at higher scores
 - Birds and bad bunnies as enemies
 - Bonus stages entered through mysterious doors
-- Collectible jump boosts, invincibility, anvil effects, and extra retries
+- Collectible jump boosts, invincibility, anvil effects, extra retries, and a four-leaf clover that improves... "luck"
 - Pause, restart, and continue actions
 - Save a score with a player name after game over
 - Built-in tutorial and controls menu

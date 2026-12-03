@@ -16,8 +16,15 @@ export class EnemyManager
     float nextSpawnInterval{};
     bool spawningStarted{};
 
-    void SpawnBirds(float currentHeight, float cameraOffset, Vector2 targetPosition);
-    void SpawnBadBunnies(float currentHeight, std::span<const Platform> newPlatforms);
+    void SpawnBirds(
+        float currentHeight,
+        float cameraOffset,
+        Vector2 targetPosition,
+        float luck);
+    void SpawnBadBunnies(
+        float currentHeight,
+        std::span<const Platform> newPlatforms,
+        float luck);
 
 public:
     EnemyManager(float windowWidth, float windowHeight);
@@ -31,7 +38,8 @@ public:
         float currentHeight,
         float cameraOffset,
         Vector2 targetPosition,
-        std::span<const Platform> newPlatforms);
+        std::span<const Platform> newPlatforms,
+        float luck);
 
     /// Removes enemies that have flown below the visible world.
     void RemoveBelowCamera(float cameraOffset);

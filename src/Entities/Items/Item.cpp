@@ -8,28 +8,34 @@ namespace
         ItemDefinition{
             .type = ItemType::Heart,
             .effect = ItemEffect::GrantRetry,
-            .rarityCoefficient = .2,
+            .rarityCoefficient = .19f,
             .size = {.x = 20.f, .y = 20.f}
         },
         ItemDefinition{
             .type = ItemType::PurpleShoes,
             .effect = ItemEffect::JumpBoost,
             .effectDurationSeconds = 15.f,
-            .rarityCoefficient = .4f,
+            .rarityCoefficient = .38f,
             .size = {.x = 22.f, .y = 16.f}
         },
         ItemDefinition{
             .type = ItemType::Anvil,
             .effect = ItemEffect::SuppressJump,
             .effectDurationSeconds = 10.f,
-            .rarityCoefficient = .3f,
+            .rarityCoefficient = .285f,
             .size = {.x = 24.f, .y = 24.f}
         },
         ItemDefinition{
             .type = ItemType::YellowStar,
             .effect = ItemEffect::GrantInvincibility,
             .effectDurationSeconds = 10.f,
-            .rarityCoefficient = .1f,
+            .rarityCoefficient = .095f,
+            .size = {.x = 24.f, .y = 24.f}
+        },
+        ItemDefinition{
+            .type = ItemType::FourLeafClover,
+            .effect = ItemEffect::IncreaseLuck,
+            .rarityCoefficient = .05f,
             .size = {.x = 24.f, .y = 24.f}
         }
     };
@@ -53,12 +59,15 @@ const ItemDefinition& GetItemDefinition(const ItemType type)
 
 std::unique_ptr<Item> Item::CreateRandom(
     std::mt19937& randomEngine,
-    const Vector2 position)
+    const Vector2 position,
+    const float luck)
 {
+    const float boundedLuck = std::clamp(luck, 0.f, 1.f);
+    const float rarityExponent = 1.f - boundedLuck;
     std::vector<double> weights;
     weights.reserve(itemDefinitions.size());
     for (const auto& definition : itemDefinitions)
-        weights.push_back(definition.rarityCoefficient);
+        weights.push_back(std::pow(definition.rarityCoefficient, rarityExponent));
 
     std::discrete_distribution<std::size_t> itemDistribution(
         weights.begin(),
@@ -130,6 +139,18 @@ void Item::Draw(Renderer& renderer) const
             renderer.DrawRectangle({{position.x + 6.f, position.y + 20.f}, {5.f, 4.f}}, gold);
             renderer.DrawRectangle({{position.x + 13.f, position.y + 20.f}, {5.f, 4.f}}, gold);
             renderer.DrawRectangle({{position.x + 11.f, position.y + 3.f}, {2.f, 7.f}}, highlight);
+            break;
+        }
+        case ItemType::FourLeafClover:
+        {
+            constexpr Color green{35, 155, 65};
+            constexpr Color highlight{95, 205, 105};
+            renderer.DrawRectangle({{position.x + 11.f, position.y + 15.f}, {3.f, 8.f}}, green);
+            renderer.DrawCircle({position.x + 7.f, position.y + 7.f}, 5.f, green);
+            renderer.DrawCircle({position.x + 17.f, position.y + 7.f}, 5.f, highlight);
+            renderer.DrawCircle({position.x + 7.f, position.y + 17.f}, 5.f, highlight);
+            renderer.DrawCircle({position.x + 17.f, position.y + 17.f}, 5.f, green);
+            renderer.DrawCircle({position.x + 12.f, position.y + 12.f}, 2.f, green);
             break;
         }
     }

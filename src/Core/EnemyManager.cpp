@@ -21,7 +21,8 @@ void EnemyManager::Reset()
 void EnemyManager::SpawnBirds(
     const float currentHeight,
     const float cameraOffset,
-    const Vector2 targetPosition)
+    const Vector2 targetPosition,
+    const float luck)
 {
     const float spawnY = -cameraOffset;
     constexpr float birdWidth = 32.f;
@@ -50,8 +51,10 @@ void EnemyManager::SpawnBirds(
         (currentHeight - 2000.f) / (heightAtMinimumInterval - 2000.f),
         0.f,
         1.f);
-    const float minimumInterval = 5.f - spawnProgress;
-    const float maximumInterval = 8.f - 4.f * spawnProgress;
+    const float boundedLuck = std::clamp(luck, 0.f, 1.f);
+    const float spawnIntervalMultiplier = 1.f + boundedLuck;
+    const float minimumInterval = (5.f - spawnProgress) * spawnIntervalMultiplier;
+    const float maximumInterval = (8.f - 4.f * spawnProgress) * spawnIntervalMultiplier;
     std::uniform_real_distribution intervalDistribution(minimumInterval, maximumInterval);
     nextSpawnInterval = intervalDistribution(randomEngine);
     spawnTimer = 0.f;
@@ -62,24 +65,25 @@ void EnemyManager::Update(
     const float currentHeight,
     const float cameraOffset,
     const Vector2 targetPosition,
-    const std::span<const Platform> newPlatforms)
+    const std::span<const Platform> newPlatforms,
+    const float luck)
 {
     if (currentHeight >= 2000.f)
     {
         if (!spawningStarted)
         {
             spawningStarted = true;
-            SpawnBirds(currentHeight, cameraOffset, targetPosition);
+            SpawnBirds(currentHeight, cameraOffset, targetPosition, luck);
         }
         else
         {
             spawnTimer += deltaTime;
             if (spawnTimer >= nextSpawnInterval)
-                SpawnBirds(currentHeight, cameraOffset, targetPosition);
+                SpawnBirds(currentHeight, cameraOffset, targetPosition, luck);
         }
     }
 
-    SpawnBadBunnies(currentHeight, newPlatforms);
+    SpawnBadBunnies(currentHeight, newPlatforms, luck);
 
     for (auto& enemy : enemies)
         enemy->Update(deltaTime);
@@ -87,12 +91,15 @@ void EnemyManager::Update(
 
 void EnemyManager::SpawnBadBunnies(
     const float currentHeight,
-    const std::span<const Platform> newPlatforms)
+    const std::span<const Platform> newPlatforms,
+    const float luck)
 {
     if (currentHeight < 2000.f)
         return;
 
-    constexpr float badBunnyChance = 0.2f;
+    constexpr float baseBadBunnyChance = 0.2f;
+    const float badBunnyChance =
+        baseBadBunnyChance * (1.f - std::clamp(luck, 0.f, 1.f));
     std::bernoulli_distribution shouldSpawnBadBunny(badBunnyChance);
 
     for (const auto& platform : newPlatforms)

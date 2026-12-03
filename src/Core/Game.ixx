@@ -32,6 +32,10 @@ export class Game : public ItemPickupHandler
     float maximumHeight{};
     /// Number of continues available after falling.
     unsigned int retryCount{};
+    /// Run-wide luck from clover pickups, bounded between zero and one.
+    float luck{};
+    /// Temporary luck bonus active only while traversing the bonus level.
+    float bonusLevelLuckBonus{};
     /// True after the player falls below the visible world area.
     bool isGameOver{};
     /// True while player and gameplay movement is enabled.
@@ -63,6 +67,7 @@ export class Game : public ItemPickupHandler
         const std::vector<Platform>& platforms,
         bool anvilHeld);
     bool TouchesDoor(Rectangle playerBounds) const;
+    float GetEffectiveLuck() const;
     void EnterBonusLevel();
     void ExitBonusLevel();
     void HandleEnemyCollisions(Rectangle playerBounds);

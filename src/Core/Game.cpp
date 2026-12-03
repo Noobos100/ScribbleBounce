@@ -41,6 +41,8 @@ void Game::ResetGame()
     maximumRiseThisRun = 0.f;
     maximumHeight = 0.f;
     retryCount = 0;
+    luck = 0.f;
+    bonusLevelLuckBonus = 0.f;
     cameraOffset = 0.f;
     horizontalCameraOffset = 0.f;
     savedNormalPlayer.reset();
@@ -51,7 +53,7 @@ void Game::ResetGame()
     isGameOver = false;
     isPaused = false;
     EnableMovements();
-    levelGenerator.Generate(cameraOffset, maximumHeight);
+    levelGenerator.Generate(cameraOffset, maximumHeight, GetEffectiveLuck());
 }
 
 void Game::DisableMovements()
@@ -108,12 +110,20 @@ bool Game::TouchesDoor(const Rectangle playerBounds) const
         });
 }
 
+float Game::GetEffectiveLuck() const
+{
+    constexpr float maximumLuck = 1.f;
+    return std::min(luck + bonusLevelLuckBonus, maximumLuck);
+}
+
 void Game::EnterBonusLevel()
 {
+    constexpr float bonusLevelLuckIncrease = 0.25f;
+    bonusLevelLuckBonus = bonusLevelLuckIncrease;
     savedNormalPlayer = player;
 
     // les niveaux bonus ont un item à la fin qui est choisi au hasard avec un coefficient de rareté
-    bonusLevel.Start(Item::CreateRandom(randomEngine, Vector2{}));
+    bonusLevel.Start(Item::CreateRandom(randomEngine, Vector2{}, GetEffectiveLuck()));
     bonusLevelActive = true;
     bonusAnnouncementElapsed = 0.f;
 
@@ -130,6 +140,7 @@ void Game::EnterBonusLevel()
 void Game::ExitBonusLevel()
 {
     bonusLevelActive = false;
+    bonusLevelLuckBonus = 0.f;
     if (savedNormalPlayer)
     {
         savedNormalPlayer->GetStatusEffects() = player.GetStatusEffects();
@@ -306,6 +317,7 @@ void Game::UpdateNormalLevel(
     // si le joueur tombe en dehors de la caméra, c'est perdu
     if (player.GetBounds().position.y > windowHeight - cameraOffset)
     {
+        luck = 0.f;
         isGameOver = true;
         DisableMovements();
         return;
@@ -317,7 +329,7 @@ void Game::UpdateNormalLevel(
         playerBounds.position.y - 80.f
     };
     const auto previousPlatformCount = levelGenerator.GetPlatforms().size();
-    levelGenerator.Generate(cameraOffset, maximumHeight);
+    levelGenerator.Generate(cameraOffset, maximumHeight, GetEffectiveLuck());
     const auto& platforms = levelGenerator.GetPlatforms();
     const auto newPlatforms =
         std::span<const Platform>{platforms}.subspan(previousPlatformCount);
@@ -326,7 +338,8 @@ void Game::UpdateNormalLevel(
         maximumHeight,
         cameraOffset,
         birdTargetPosition,
-        newPlatforms);
+        newPlatforms,
+        GetEffectiveLuck());
     HandleEnemyCollisions(playerBounds);
     levelGenerator.RemoveBelowCamera(cameraOffset);
     enemyManager.RemoveBelowCamera(cameraOffset);
@@ -430,6 +443,13 @@ void Game::ApplyItemEffect(
             throw std::invalid_argument("Yellow star item requires an effect duration.");
         player.GetStatusEffects().Activate(StatusEffect::Invincibility, *durationSeconds);
         break;
+    case ItemEffect::IncreaseLuck:
+    {
+        constexpr float luckPerClover = 0.2f;
+        constexpr float maximumLuck = 1.f;
+        luck = std::min(luck + luckPerClover, maximumLuck);
+        break;
+    }
     }
 }
 
