@@ -29,13 +29,14 @@ namespace
             .type = ItemType::YellowStar,
             .effect = ItemEffect::GrantInvincibility,
             .effectDurationSeconds = 10.f,
-            .rarityCoefficient = .095f,
+            .rarityCoefficient = .145f,
             .size = {.x = 24.f, .y = 24.f}
         },
         ItemDefinition{
             .type = ItemType::FourLeafClover,
             .effect = ItemEffect::IncreaseLuck,
-            .rarityCoefficient = .05f,
+            // on ne peut avoir les trèfles que dans les niv bonus
+            .rarityCoefficient = 0,
             .size = {.x = 24.f, .y = 24.f}
         }
     };
@@ -64,15 +65,23 @@ std::unique_ptr<Item> Item::CreateRandom(
 {
     const float boundedLuck = std::clamp(luck, 0.f, 1.f);
     const float rarityExponent = 1.f - boundedLuck;
+    std::vector<const ItemDefinition*> eligibleDefinitions;
     std::vector<double> weights;
+    eligibleDefinitions.reserve(itemDefinitions.size());
     weights.reserve(itemDefinitions.size());
     for (const auto& definition : itemDefinitions)
+    {
+        if (definition.type == ItemType::FourLeafClover)
+            continue;
+
+        eligibleDefinitions.push_back(&definition);
         weights.push_back(std::pow(definition.rarityCoefficient, rarityExponent));
+    }
 
     std::discrete_distribution<std::size_t> itemDistribution(
         weights.begin(),
         weights.end());
-    const auto& definition = itemDefinitions[itemDistribution(randomEngine)];
+    const auto& definition = *eligibleDefinitions[itemDistribution(randomEngine)];
     return std::make_unique<Item>(definition.type, position);
 }
 

@@ -193,7 +193,7 @@ void LevelGenerator::Generate(
 
         if (extraPlatformCount > 0 && currentHeight > 1500.f)
         {
-            std::bernoulli_distribution shouldSpawnDoor(0.1);
+            std::bernoulli_distribution shouldSpawnDoor(0.05);
             if (shouldSpawnDoor(randomEngine))
             {
                 std::vector<std::size_t> movingPlatformIndices;

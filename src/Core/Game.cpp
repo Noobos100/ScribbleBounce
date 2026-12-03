@@ -1,5 +1,4 @@
 module;
-
 module Game;
 
 import Backdrop;
@@ -122,8 +121,8 @@ void Game::EnterBonusLevel()
     bonusLevelLuckBonus = bonusLevelLuckIncrease;
     savedNormalPlayer = player;
 
-    // les niveaux bonus ont un item à la fin qui est choisi au hasard avec un coefficient de rareté
-    bonusLevel.Start(Item::CreateRandom(randomEngine, Vector2{}, GetEffectiveLuck()));
+    // les niveaux bonus ont un trèfle à 4 feuilles
+    bonusLevel.Start(std::make_unique<Item>(ItemType::FourLeafClover, Vector2{}));
     bonusLevelActive = true;
     bonusAnnouncementElapsed = 0.f;
 
