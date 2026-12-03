@@ -106,8 +106,8 @@ public:
         ItemEffect effect,
         std::optional<float> durationSeconds) override;
 
-    /// Returns the background color for the currently active level.
-    Color GetBackgroundColor() const;
+    /// Reports whether the bonus level is currently active.
+    bool IsBonusLevelActive() const;
 
     /// Draws the game and its screen-space UI through the renderer abstraction.
     void Draw(Renderer& renderer) const;

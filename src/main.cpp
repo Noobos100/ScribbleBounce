@@ -1,6 +1,7 @@
 
 #include <SFML/Graphics.hpp>
 import std;
+import Backdrop;
 import Game;
 import Input;
 import KeyboardInput;
@@ -73,7 +74,7 @@ int main()
         // Affichage
         if (gameStarted)
         {
-            renderer.Clear(game.GetBackgroundColor());
+            renderer.Clear(Backdrop::GetBackgroundColor(game.IsBonusLevelActive()));
             game.Draw(renderer);
         }
         else
