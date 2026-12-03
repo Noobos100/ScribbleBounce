@@ -3,6 +3,7 @@ export module MainMenu;
 import std;
 import Renderer;
 import Input;
+import IScoreStorage;
 
 export enum class MainMenuAction
 {
@@ -18,6 +19,7 @@ export class MainMenu
     {
         Main,
         Tutorial,
+        Scores,
         Options,
         Controls
     };
@@ -26,12 +28,14 @@ export class MainMenu
     float windowHeight;
     Screen screen{Screen::Main};
     unsigned int selectedOption{};
+    std::vector<std::pair<std::string, int>> scores;
+    std::string scoreLoadError;
 
 public:
-    MainMenu(float windowWidth, float windowHeight);
+    MainMenu(float windowWidth, float windowHeight, const IScoreStorage& scoreStorage);
 
     /// Updates the selected option and reports an action when confirmed.
-    MainMenuAction Update(InputState input);
+    MainMenuAction Update(const InputState& input);
 
     /// Draws the title and menu options in screen space.
     void Draw(Renderer& renderer) const;

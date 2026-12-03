@@ -1,5 +1,7 @@
 export module Input;
 
+import std;
+
 /// Device-independent controls consumed by gameplay.
 export struct InputState
 {
@@ -8,13 +10,13 @@ export struct InputState
     /// True while the anvil action is held.
     bool anvilHeld{};
     /// One-frame action flags, cleared by the provider after being read.
-    bool restartPressed{};
-    bool continuePressed{};
     bool pausePressed{};
     bool menuUpPressed{};
     bool menuDownPressed{};
     bool menuConfirmPressed{};
     bool menuBackPressed{};
+    bool backspacePressed{};
+    std::u32string textInput;
 };
 
 /// Interface for translating any input device into gameplay controls.

@@ -8,14 +8,31 @@ import Door;
 import Item;
 import Player;
 
-MainMenu::MainMenu(const float windowWidth, const float windowHeight)
+MainMenu::MainMenu(
+    const float windowWidth,
+    const float windowHeight,
+    const IScoreStorage& scoreStorage)
     : windowWidth(windowWidth),
       windowHeight(windowHeight)
 {
+    if (auto result = scoreStorage.LoadScores(); result)
+        scores = std::move(*result);
+    else
+        scoreLoadError = result.error();
 }
 
-MainMenuAction MainMenu::Update(const InputState input)
+MainMenuAction MainMenu::Update(const InputState& input)
 {
+    if (screen == Screen::Scores)
+    {
+        if (input.menuBackPressed || input.menuConfirmPressed)
+        {
+            screen = Screen::Main;
+            selectedOption = 2;
+        }
+        return MainMenuAction::None;
+    }
+
     if (screen == Screen::Tutorial)
     {
         if (input.menuBackPressed || input.menuConfirmPressed)
@@ -41,12 +58,14 @@ MainMenuAction MainMenu::Update(const InputState input)
         if (screen == Screen::Options)
         {
             screen = Screen::Main;
-            selectedOption = 2;
+            selectedOption = 3;
         }
         return MainMenuAction::None;
     }
 
-    constexpr std::array<std::string_view, 4> mainOptions{"Start", "Tutorial", "Options", "Exit"};
+    constexpr std::array<std::string_view, 5> mainOptions{
+        "Start", "Tutorial", "Scores", "Options", "Exit"
+    };
     constexpr std::array<std::string_view, 2> optionEntries{"Controls", "Back"};
     const auto optionCount = screen == Screen::Main
         ? mainOptions.size()
@@ -73,7 +92,7 @@ MainMenuAction MainMenu::Update(const InputState input)
         else
         {
             screen = Screen::Main;
-            selectedOption = 2;
+            selectedOption = 3;
         }
         return MainMenuAction::None;
     }
@@ -87,10 +106,14 @@ MainMenuAction MainMenu::Update(const InputState input)
         selectedOption = 0;
         return MainMenuAction::None;
     case 2:
-        screen = Screen::Options;
+        screen = Screen::Scores;
         selectedOption = 0;
         return MainMenuAction::None;
     case 3:
+        screen = Screen::Options;
+        selectedOption = 0;
+        return MainMenuAction::None;
+    case 4:
         return MainMenuAction::Exit;
     default:
         return MainMenuAction::None;
@@ -103,7 +126,9 @@ void MainMenu::Draw(Renderer& renderer) const
         ? "ScribbleBounce"
         : screen == Screen::Tutorial
             ? "Tutorial"
-            : screen == Screen::Options ? "Options" : "Controls";
+            : screen == Screen::Scores
+                ? "Scores"
+                : screen == Screen::Options ? "Options" : "Controls";
     const unsigned int titleSize = screen == Screen::Main ? 64 : 48;
     const auto [titleWidth, titleHeight] = renderer.MeasureText(title, titleSize);
     renderer.DrawText(
@@ -205,10 +230,10 @@ void MainMenu::Draw(Renderer& renderer) const
             {"Left / Right", "Move horizontally"},
             {"Space (hold)", "Use anvil while active"},
             {"P", "Pause / resume"},
-            {"R", "Restart after game over"},
-            {"C", "Continue after game over (if available)"},
-            {"Up / Down", "Navigate menu options"},
-            {"Enter / Escape", "Select / go back"}
+            {"Backspace", "Delete name character"},
+            {"Up / Down", "Navigate menus and game-over options"},
+            {"Enter", "Select / confirm"},
+            {"Escape", "Go back"}
         }};
         constexpr float keyColumnX = 120.f;
         constexpr float actionColumnX = 350.f;
@@ -233,7 +258,67 @@ void MainMenu::Draw(Renderer& renderer) const
         return;
     }
 
-    constexpr std::array<std::string_view, 4> mainOptions{"Start", "Tutorial", "Options", "Exit"};
+    if (screen == Screen::Scores)
+    {
+        constexpr unsigned int scoresTextSize = 18;
+        constexpr float scoresTop = 125.f;
+        constexpr float scoresRowSpacing = 21.f;
+
+        if (!scoreLoadError.empty())
+        {
+            const auto [errorWidth, errorHeight] =
+                renderer.MeasureText(scoreLoadError, scoresTextSize);
+            renderer.DrawText(
+                scoreLoadError,
+                {(windowWidth - errorWidth) / 2.f, scoresTop},
+                scoresTextSize,
+                {175, 35, 35});
+        }
+        else if (scores.empty())
+        {
+            constexpr std::string_view emptyText = "No scores yet";
+            const auto [emptyWidth, emptyHeight] =
+                renderer.MeasureText(emptyText, scoresTextSize);
+            renderer.DrawText(
+                emptyText,
+                {(windowWidth - emptyWidth) / 2.f, scoresTop},
+                scoresTextSize,
+                {55, 75, 95});
+        }
+        else
+        {
+            for (std::size_t index = 0; index < scores.size(); ++index)
+            {
+                const std::string scoreText =
+                    std::to_string(index + 1) + ". " +
+                    scores[index].first + "  " +
+                    std::to_string(scores[index].second);
+                const auto [scoreWidth, scoreHeight] =
+                    renderer.MeasureText(scoreText, scoresTextSize);
+                renderer.DrawText(
+                    scoreText,
+                    {(windowWidth - scoreWidth) / 2.f,
+                     scoresTop + scoresRowSpacing * static_cast<float>(index + 1)},
+                    scoresTextSize,
+                    {25, 45, 70});
+            }
+        }
+
+        constexpr std::string_view backHint = "Press Enter or Escape to go back";
+        const auto [hintWidth, hintHeight] =
+            renderer.MeasureText(backHint, 18);
+        renderer.DrawText(
+            backHint,
+            {(windowWidth - hintWidth) / 2.f,
+             windowHeight - hintHeight - 20.f},
+            18,
+            {55, 75, 95});
+        return;
+    }
+
+    constexpr std::array<std::string_view, 5> mainOptions{
+        "Start", "Tutorial", "Scores", "Options", "Exit"
+    };
     constexpr std::array<std::string_view, 2> optionEntries{"Controls", "Back"};
     const std::span<const std::string_view> menuOptions = screen == Screen::Main
         ? std::span<const std::string_view>{mainOptions}

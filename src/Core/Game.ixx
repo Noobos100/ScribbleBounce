@@ -11,6 +11,8 @@ import LevelGenerator;
 import EnemyManager;
 import BonusLevel;
 import StatusEffects;
+import GameOverMenu;
+import IScoreStorage;
 
 /// Coordinates gameplay, platform collisions, and the upward-following camera.
 export class Game : public ItemPickupHandler
@@ -18,6 +20,7 @@ export class Game : public ItemPickupHandler
     LevelGenerator levelGenerator;
     EnemyManager enemyManager;
     BonusLevel bonusLevel;
+    IScoreStorage& scoreStorage;
     Player player;
     /// Player's top edge when the current scoring run segment began.
     float runStartPlayerY;
@@ -49,6 +52,7 @@ export class Game : public ItemPickupHandler
     float bonusAnnouncementElapsed{};
     /// Prevents immediately re-entering the same door after returning to the normal level.
     bool mustLeaveDoor{};
+    GameOverMenu gameOverMenu;
     /// Resets the player, platforms, camera, and score for a new run.
     void ResetGame();
     void DisableMovements();
@@ -85,12 +89,15 @@ public:
      *                    and to keep generated platforms on screen.
      * @param windowHeight Window height in world-coordinate units; used to determine when
      *                     the camera should follow the player.
+     * @param scoreStorage Storage used to load and save score records.
      */
-    Game(float windowWidth, float windowHeight);
+    Game(float windowWidth, float windowHeight, IScoreStorage& scoreStorage);
 
     /// Updates gameplay until the player falls below the visible area.
     /// @param deltaTime Elapsed time in seconds since the previous update.
-    void Update(float deltaTime, InputState input = {});
+    /// @param input Current keyboard input state.
+    /// @return True when the game-over menu requests a return to the main menu.
+    bool Update(float deltaTime, InputState input = {});
 
     /// Starts a new run with a reset score after game over.
     void Restart();

@@ -10,12 +10,6 @@ void KeyboardInput::ProcessEvent(const sf::Event& event)
     {
         switch (keyPressed->code)
         {
-        case sf::Keyboard::Key::R:
-            restartPressed = true;
-            break;
-        case sf::Keyboard::Key::C:
-            continuePressed = true;
-            break;
         case sf::Keyboard::Key::P:
             pausePressed = true;
             break;
@@ -31,10 +25,16 @@ void KeyboardInput::ProcessEvent(const sf::Event& event)
         case sf::Keyboard::Key::Escape:
             menuBackPressed = true;
             break;
+        case sf::Keyboard::Key::Backspace:
+            backspacePressed = true;
+            break;
         default:
             break;
         }
     }
+
+    if (const auto* textEntered = event.getIf<sf::Event::TextEntered>())
+        textInput.push_back(textEntered->unicode);
 }
 
 InputState KeyboardInput::GetState()
@@ -45,21 +45,21 @@ InputState KeyboardInput::GetState()
     const InputState state{
         .horizontalMovement = static_cast<float>(right) - static_cast<float>(left),
         .anvilHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space),
-        .restartPressed = restartPressed,
-        .continuePressed = continuePressed,
         .pausePressed = pausePressed,
         .menuUpPressed = menuUpPressed,
         .menuDownPressed = menuDownPressed,
         .menuConfirmPressed = menuConfirmPressed,
-        .menuBackPressed = menuBackPressed
+        .menuBackPressed = menuBackPressed,
+        .backspacePressed = backspacePressed,
+        .textInput = std::move(textInput)
     };
 
-    restartPressed = false;
-    continuePressed = false;
     pausePressed = false;
     menuUpPressed = false;
     menuDownPressed = false;
     menuConfirmPressed = false;
     menuBackPressed = false;
+    backspacePressed = false;
+    textInput.clear();
     return state;
 }

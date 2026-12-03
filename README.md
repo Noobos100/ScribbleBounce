@@ -15,6 +15,7 @@ automatically during configuration.
 - Bonus stages entered through mysterious doors
 - Collectible jump boosts, invincibility, anvil effects, and extra retries
 - Pause, restart, and continue actions
+- Save a score with a player name after game over
 - Built-in tutorial and controls menu
 - Catch2 unit tests
 
@@ -24,12 +25,15 @@ automatically during configuration.
 | --- | --- |
 | Left / Right | Move |
 | Space (hold) | Use the anvil effect while it is active |
-| Up / Down | Navigate menu options |
-| Enter | Confirm a menu option |
+| Up / Down | Navigate menu and game-over options |
+| Enter | Confirm a menu or game-over selection |
 | Escape | Go back |
+| Backspace | Delete a character from the game-over name |
+| Text input | Enter a name of up to 20 characters after game over |
 | P | Pause or resume |
-| R | Restart after game over |
-| C | Continue after game over, if a retry is available |
+
+Saved scores are appended to `scores.csv` in the process working directory as
+`name,score` rows.
 
 ## Requirements
 

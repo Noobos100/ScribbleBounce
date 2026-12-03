@@ -5,15 +5,19 @@ module Game;
 import Backdrop;
 
 /**
- * @copydoc Game::Game(float, float)
+ * @copydoc Game::Game(float, float, IScoreStorage&)
  * @details The width is forwarded to the player, while the height is retained for camera
  *          tracking. Platform and player positions remain in world coordinates.
  */
-Game::Game(const float windowWidth, const float windowHeight)
+Game::Game(
+    const float windowWidth,
+    const float windowHeight,
+    IScoreStorage& scoreStorage)
 :
       levelGenerator(windowWidth, windowHeight),
       enemyManager(windowWidth, windowHeight),
       bonusLevel(windowWidth, windowHeight),
+      scoreStorage(scoreStorage),
       player(windowWidth, 540.f),
       runStartPlayerY(player.GetBounds().position.y),
       windowWidth(windowWidth),
@@ -36,12 +40,14 @@ void Game::ResetGame()
     scoreAtRunStart = 0.f;
     maximumRiseThisRun = 0.f;
     maximumHeight = 0.f;
+    retryCount = 0;
     cameraOffset = 0.f;
     horizontalCameraOffset = 0.f;
     savedNormalPlayer.reset();
     bonusLevelActive = false;
     bonusAnnouncementElapsed = 0.f;
     mustLeaveDoor = false;
+    gameOverMenu.Reset();
     isGameOver = false;
     isPaused = false;
     EnableMovements();
@@ -175,10 +181,44 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 /**
  * Advances gameplay and manages the shared player movement for either level.
  */
-void Game::Update(const float deltaTime, const InputState input)
+bool Game::Update(const float deltaTime, const InputState input)
 {
-    if (isGameOver || isPaused)
-        return;
+    if (isGameOver)
+    {
+        switch (gameOverMenu.Update(input, retryCount))
+        {
+        case GameOverMenuAction::None:
+            break;
+        case GameOverMenuAction::SaveScore:
+            if (const auto result = scoreStorage.AppendScore(
+                    gameOverMenu.GetPlayerName(),
+                    static_cast<int>(maximumHeight));
+                result)
+            {
+                gameOverMenu.SetSaveResult(true, "Score saved to scores.csv");
+                ResetGame();
+                return true;
+            }
+            else
+            {
+                gameOverMenu.SetSaveResult(false, result.error());
+            }
+            break;
+        case GameOverMenuAction::Continue:
+            Continue();
+            break;
+        case GameOverMenuAction::Restart:
+            Restart();
+            break;
+        case GameOverMenuAction::BackToMenu:
+            ResetGame();
+            return true;
+        }
+        return false;
+    }
+
+    if (isPaused)
+        return false;
 
     const auto previousBounds = player.GetBounds();
     auto playerInput = input;
@@ -190,10 +230,11 @@ void Game::Update(const float deltaTime, const InputState input)
     if (bonusLevelActive)
     {
         UpdateBonusLevel(deltaTime, previousBounds, currentBounds, input.anvilHeld);
-        return;
+        return false;
     }
 
     UpdateNormalLevel(deltaTime, previousBounds, currentBounds, input.anvilHeld);
+    return false;
 }
 
 void Game::UpdateBonusLevel(
@@ -356,6 +397,7 @@ void Game::Continue()
         runStartPlayerY = player.GetBounds().position.y;
         scoreAtRunStart = maximumHeight;
         maximumRiseThisRun = 0.f;
+        gameOverMenu.Reset();
         isGameOver = false;
         EnableMovements();
     }
@@ -488,19 +530,12 @@ void Game::Draw(Renderer& renderer) const
 
     if (isGameOver)
     {
-        // todo: replace keys with configurable input bindings
-        const auto gameOverText =
-            "Game Over\nFinal Score: " +
-            std::to_string(static_cast<int>(maximumHeight)) +
-            (retryCount > 0
-                ? "\nPress C to Continue\nPress R to Restart"
-                : "\nPress R to Restart");
-        const auto [gameOverWidth, gameOverHeight] = renderer.MeasureText(gameOverText, 32);
-        renderer.DrawText(
-            gameOverText,
-            {(windowWidth - gameOverWidth) / 2.f, (windowHeight - gameOverHeight) / 2.f},
-            32,
-            {0, 0, 0});
+        gameOverMenu.Draw(
+            renderer,
+            windowWidth,
+            windowHeight,
+            static_cast<int>(maximumHeight),
+            retryCount);
     }
 
     if (isPaused)

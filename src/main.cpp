@@ -7,6 +7,7 @@ import Input;
 import KeyboardInput;
 import SfmlRenderer;
 import MainMenu;
+import ScoreStorage;
 
 int main()
 {
@@ -21,8 +22,12 @@ int main()
 
     window.setFramerateLimit(60);
     SfmlRenderer renderer(window);
-    Game game(static_cast<float>(width), static_cast<float>(height));
-    MainMenu mainMenu(static_cast<float>(width), static_cast<float>(height));
+    ScoreStorage scoreStorage;
+    Game game(static_cast<float>(width), static_cast<float>(height), scoreStorage);
+    MainMenu mainMenu(
+        static_cast<float>(width),
+        static_cast<float>(height),
+        scoreStorage);
     bool gameStarted = false;
     KeyboardInput keyboardInput;
     InputProvider& inputProvider = keyboardInput;
@@ -58,14 +63,17 @@ int main()
         }
         else
         {
-            if (input.restartPressed)
-                game.Restart();
-            else if (input.continuePressed)
-                game.Continue();
-            else if (input.pausePressed)
+            if (input.pausePressed)
                 game.TogglePause();
 
-            game.Update(deltaTime, input);
+            if (game.Update(deltaTime, input))
+            {
+                gameStarted = false;
+                mainMenu = MainMenu(
+                    static_cast<float>(width),
+                    static_cast<float>(height),
+                    scoreStorage);
+            }
         }
 
         if (!window.isOpen())
