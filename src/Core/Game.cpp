@@ -256,6 +256,7 @@ void Game::UpdateBonusLevel(
     bonusAnnouncementElapsed += deltaTime;
     bonusLevel.Update(deltaTime);
     if (movementsEnabled &&
+        !player.GetStatusEffects().IsActive(StatusEffect::Invincibility) &&
         bonusLevel.IsPlayerTouchingSpikes(player.GetBounds()))
     {
         DisableMovements();
