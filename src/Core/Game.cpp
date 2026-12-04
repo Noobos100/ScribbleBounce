@@ -195,7 +195,7 @@ bool Game::Update(const float deltaTime, const InputState input)
 {
     if (isGameOver)
     {
-        switch (gameOverMenu.Update(input, retryCount))
+        switch (gameOverMenu.Update(input, retryCount, deltaTime))
         {
         case GameOverMenuAction::None:
             break;
@@ -206,8 +206,6 @@ bool Game::Update(const float deltaTime, const InputState input)
                 result)
             {
                 gameOverMenu.SetSaveResult(true, "Score saved to scores.csv");
-                ResetGame();
-                return true;
             }
             else
             {

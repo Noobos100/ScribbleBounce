@@ -26,11 +26,15 @@ export class GameOverMenu
     unsigned int selectedOption{};
     std::string playerName;
     std::string saveMessage;
+    float saveSuccessTimeRemaining{};
     bool scoreSaved{};
 
 public:
     /// Updates the selected option and reports a requested game action.
-    GameOverMenuAction Update(const InputState& input, unsigned int remainingContinues);
+    GameOverMenuAction Update(
+        const InputState& input,
+        unsigned int remainingContinues,
+        float deltaTime);
 
     /// Returns the current name entered for the score.
     const std::string& GetPlayerName() const;

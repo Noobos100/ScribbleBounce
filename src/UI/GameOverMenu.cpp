@@ -68,11 +68,20 @@ namespace
 
 GameOverMenuAction GameOverMenu::Update(
     const InputState& input,
-    const unsigned int remainingContinues)
+    const unsigned int remainingContinues,
+    const float deltaTime)
 {
     const bool canContinue = remainingContinues > 0;
     if (screen == Screen::SaveScore)
     {
+        if (scoreSaved)
+        {
+            saveSuccessTimeRemaining -= std::max(deltaTime, 0.f);
+            return saveSuccessTimeRemaining <= 0.f
+                ? GameOverMenuAction::BackToMenu
+                : GameOverMenuAction::None;
+        }
+
         if (input.menuBackPressed)
         {
             screen = Screen::GameOver;
@@ -156,6 +165,7 @@ void GameOverMenu::SetSaveResult(const bool saved, std::string message)
 {
     scoreSaved = saved;
     saveMessage = std::move(message);
+    saveSuccessTimeRemaining = saved ? 1.f : 0.f;
 }
 
 void GameOverMenu::Reset()
@@ -164,6 +174,7 @@ void GameOverMenu::Reset()
     screen = Screen::GameOver;
     playerName.clear();
     saveMessage.clear();
+    saveSuccessTimeRemaining = 0.f;
     scoreSaved = false;
 }
 
@@ -303,9 +314,9 @@ void GameOverMenu::Draw(
             {centerX - 150.f, contentTop + 220.f},
             300.f,
             52.f,
-            "Save & Exit to Menu",
+            scoreSaved ? "Saved!" : "Save & Exit to Menu",
             selectedOption == 1,
-            {55, 105, 155});
+            scoreSaved ? Color{45, 145, 75} : Color{55, 105, 155});
 
         if (!saveMessage.empty())
         {
