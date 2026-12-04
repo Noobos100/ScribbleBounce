@@ -6,8 +6,8 @@ module SfmlRenderer;
 SfmlRenderer::SfmlRenderer(sf::RenderWindow& window)
     : window(window)
 {
-    if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
-        throw std::runtime_error("Unable to load the Windows Arial font.");
+    if (!font.openFromFile("assets/fonts/PixelifySans-VariableFont_wght.ttf"))
+        throw std::runtime_error("Unable to load the Pixelify Sans font.");
 }
 
 void SfmlRenderer::Clear(const Color color)

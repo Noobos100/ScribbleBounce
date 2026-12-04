@@ -26,6 +26,12 @@ set(SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # Répertoire contenant les sources des tests unitaires
 set(TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
+configure_file(
+        "${SRC_DIR}/assets/fonts/PixelifySans-VariableFont_wght.ttf"
+        "${CMAKE_CURRENT_BINARY_DIR}/assets/fonts/PixelifySans-VariableFont_wght.ttf"
+        COPYONLY
+)
+
 # Découvrir les sources et relancer CMake lors de leur ajout ou suppression
 # Note : en cas d'ajout de sous répertoire, mettre ci-dessous
 file(GLOB_RECURSE SRC_FILES CONFIGURE_DEPENDS
