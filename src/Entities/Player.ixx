@@ -23,7 +23,7 @@ export class Player
     public:
         Player(float windowWidth, float startPlatformTop);
 
-        void update(float deltaTime, InputState input = {});
+        void update(float deltaTime, const InputState& input = {});
         void Draw(Renderer& renderer) const;
         Vector2 GetPosition() const;
         Rectangle GetBounds() const;

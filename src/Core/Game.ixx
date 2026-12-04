@@ -102,7 +102,7 @@ public:
     /// @param deltaTime Elapsed time in seconds since the previous update.
     /// @param input Current keyboard input state.
     /// @return True when the game-over menu requests a return to the main menu.
-    bool Update(float deltaTime, InputState input = {});
+    bool Update(float deltaTime, const InputState& input = {});
 
     /// Starts a new run with a reset score after game over.
     void Restart();

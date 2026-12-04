@@ -72,7 +72,7 @@ void Spike::Draw(Renderer& renderer) const
             poleColor);
     }
 
-    const float sectionHeight = spikeLength / static_cast<float>(spikeSections);
+    constexpr float sectionHeight = spikeLength / static_cast<float>(spikeSections);
     for (int section = 0; section < spikeSections; ++section)
     {
         const float sectionProgress =

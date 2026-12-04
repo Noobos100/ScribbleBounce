@@ -28,7 +28,7 @@ void EnemyManager::SpawnBirds(
     constexpr float birdWidth = 32.f;
     const float maximumSpawnX = std::max(0.f, windowWidth - birdWidth);
     std::uniform_real_distribution spawnXDistribution(0.f, maximumSpawnX);
-    const auto spawnBird = [this, targetPosition, spawnY, &spawnXDistribution]()
+    const auto spawnBird = [this, targetPosition, spawnY, &spawnXDistribution]
     {
         enemies.push_back(std::make_unique<Bird>(
             Vector2{spawnXDistribution(randomEngine), spawnY},
@@ -85,7 +85,7 @@ void EnemyManager::Update(
 
     SpawnBadBunnies(currentHeight, newPlatforms, luck);
 
-    for (auto& enemy : enemies)
+    for (const auto& enemy : enemies)
         enemy->Update(deltaTime);
 }
 

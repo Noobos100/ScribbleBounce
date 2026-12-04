@@ -238,7 +238,7 @@ bool Platform::TouchesDoor(const Rectangle rectangle) const
 void Platform::StartHorizontalMovement(
     const float minimumX,
     const float maximumX,
-    const float speed)
+    const float speed) const
 {
     if (movement)
         movement->StartHorizontalMovement(minimumX, maximumX, speed);

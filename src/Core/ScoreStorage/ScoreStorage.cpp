@@ -77,7 +77,6 @@ ScoreStorage::LoadScores() const
         }
         catch (...)
         {
-            continue;
         }
     }
 

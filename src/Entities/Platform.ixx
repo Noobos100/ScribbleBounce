@@ -41,7 +41,7 @@ public:
     void AddDoor();
     void RemoveDoor();
     bool TouchesDoor(Rectangle rectangle) const;
-    void StartHorizontalMovement(float minimumX, float maximumX, float speed);
+    void StartHorizontalMovement(float minimumX, float maximumX, float speed) const;
     void StartVerticalMovement(float minimumY, float maximumY, float speed);
     void Update(float deltaTime);
 };

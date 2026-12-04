@@ -158,7 +158,7 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
         return;
 
     const float playerCenterX = playerBounds.position.x + playerBounds.size.x / 2.f;
-    for (auto& enemy : enemyManager.GetEnemies())
+    for (const auto& enemy : enemyManager.GetEnemies())
     {
         const auto enemyBounds = enemy->GetBounds();
         const float enemyRight = enemyBounds.position.x + enemyBounds.size.x;
@@ -191,7 +191,7 @@ void Game::HandleEnemyCollisions(const Rectangle playerBounds)
 /**
  * Advances gameplay and manages the shared player movement for either level.
  */
-bool Game::Update(const float deltaTime, const InputState input)
+bool Game::Update(const float deltaTime, const InputState& input)
 {
     if (isGameOver)
     {

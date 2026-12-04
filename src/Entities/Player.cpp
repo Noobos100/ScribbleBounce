@@ -72,8 +72,9 @@ Player::Player(const float windowWidth, const float startPlatformTop)
 
 /**
  * @param deltaTime Temps écoulé depuis la mise à jour précédente, en secondes.
+ * @param input État des entrées du joueur.
  */
-void Player::update(const float deltaTime, const InputState input)
+void Player::update(const float deltaTime, const InputState& input)
 {
     temporaryInvincibilityRemaining =
         std::max(0.f, temporaryInvincibilityRemaining - deltaTime);
@@ -205,6 +206,7 @@ const StatusEffects& Player::GetStatusEffects() const
 /**
  * @param platformTop Coordonnée verticale du haut de la plateforme sur laquelle le joueur
  *                    vient d'atterrir.
+ * @param anvilHeld Indique si le joueur tient une enclume, ce qui supprime le rebond.
  */
 void Player::LandOn(const float platformTop, const bool anvilHeld)
 {
